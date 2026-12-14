@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F1 Manager</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  body { margin: 0; padding: 20px; font-family: sans-serif; background: #15151e; color: #fff; }
+  h1 { color: #e10600; text-align: center; }
+  .kart { background: #24242f; border-radius: 12px; padding: 16px; margin-bottom: 12px; font-size: 18px; }
+  button { width: 100%; padding: 16px; margin-bottom: 10px; border: 0; border-radius: 12px;
+           background: #e10600; color: #fff; font-size: 18px; }
+</style>
+</head>
+<body>
+  <h1>🏎 F1 Manager</h1>
+  <div class="kart" id="status"></div>
+  <button id="yaris">🏁 Yarış</button>
+  <button id="upgrade">🔧 Bolidi gücləndir ($20M)</button>
+  <div class="kart" id="netice">Yarışa hazırsan?</div>
+
+<script>
+  if (window.Telegram) Telegram.WebApp.expand();
+
+  let o = { pul: 50, bolid: 60, xal: 0 };
+  try { o = JSON.parse(localStorage.getItem("f1")) || o; } catch (e) {}
+
+  const el = id => document.getElementById(id);
+
+  function yenile(mesaj) {
+    el("status").innerHTML = `💰 Büdcə: $${o.pul}M<br>🏎 Bolid: ${o.bolid}<br>🏆 Xal: ${o.xal}`;
+    if (mesaj) el("netice").textContent = mesaj;
+    try { localStorage.setItem("f1", JSON.stringify(o)); } catch (e) {}
+  }
+
+  el("yaris").onclick = () => {
+    const guc = o.bolid + Math.random() * 60;
+    let yer = 1;
+    for (let i = 0; i < 19; i++) if (60 + Math.random() * 80 > guc) yer++;
+    const xal = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1][yer - 1] || 0;
+    o.xal += xal;
+    o.pul += 10 + xal;
+    yenile(`🏁 ${yer}-ci yer: +${xal} xal, +$${10 + xal}M`);
+  };
+
+  el("upgrade").onclick = () => {
+    if (o.pul < 20) return yenile("❌ Pul çatmır");
+    o.pul -= 20;
+    o.bolid += 5;
+    yenile("🔧 Bolid gücləndi (+5)");
+  };
+
+  yenile();
+</script>
+</body>
+</html>
