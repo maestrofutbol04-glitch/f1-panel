@@ -10,7 +10,7 @@
 body{margin:0;padding:12px 12px 80px;font-family:system-ui,sans-serif;background:#12141f;color:#eee;font-size:14px}
 h2{margin:4px 0 10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.k{background:#1f2233;border-radius:8px;padding:12px;margin-bottom:8px;border-top:3px solid #d9223b}
+.k{background:#1f2233;border-radius:8px;padding:12px;margin-bottom:8px;border-top:3px solid var(--ac,#d9223b)}
 .r{display:flex;justify-content:space-between;gap:8px;padding:5px 6px;border-bottom:1px solid #30344a}
 .men{background:#fff;color:#111;font-weight:700}
 small{color:#9aa}
@@ -26,7 +26,7 @@ nav button.a{background:#8c1c30}
 <div id="ekran"></div>
 <nav id="nav"></nav>
 <script>
-if (window.Telegram) Telegram.WebApp.expand();
+if (window.Telegram) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 
 // [ad, güc, pilot1, pilot2]
 const KOM = [
@@ -41,7 +41,10 @@ const BAZAR = [["J. Doohan",74,8],["G. Zhou",76,12],["Y. Tsunoda",81,20],["E. Oc
 const HEYET = {
  "Takım Patronu":[["T. Mansur",2,10],["H. Berg",5,25],["C. Moreau",9,45]],
  "Teknik Direktör":[["A. Quliyev",2,10],["R. Stein",5,25],["L. Ferro",9,45]],
- "Tasarım Direktörü":[["N. Ito",2,10],["S. Vale",5,25],["E. Novari",9,45]]};
+ "Tasarım Direktörü":[["N. Ito",2,10],["S. Vale",5,25],["E. Novari",9,45]],
+ "Strateji Müdürü":[["M. Rossi",1,12],["K. Haas",2,28],["D. Laurent",3,48]],
+ "Yarış Mühendisi":[["P. Silva",1,8],["A. Kemal",2,20],["J. Orr",3,38]],
+ "Veri Mühendisi":[["Y. Tan",1,8],["B. Cole",2,20],["Z. Amir",3,38]]};
 // [parça, fiyat, süre (yarış), başarı şansı, en fazla kazanç]
 const HISSE = [["Motor",20,4,.6,4],["Ön Kanat",10,2,.75,2],["Arka Kanat",10,2,.75,2],["Taban",16,3,.65,3],
  ["Şasi",18,3,.65,3],["Süspansiyon",12,2,.7,2],["Vites Kutusu",14,3,.7,2],["Frenler",8,1,.8,1],["Soğutma",8,1,.8,1]];
@@ -67,10 +70,10 @@ function teklifKontrol(){
 function kabul(n){ const t=o.teklif?.[n]; if (!t || o.sp.length>=3) return; o.pul+=t.pesin; o.sp.push(t); o.teklif=null; cek(); }
 function reddet(){ o.teklif=null; cek(); }
 const teklifKart = () => o.teklif ? `<div class="k"><b>📩 Sponsor teklifleri (birini seç)</b>` + o.teklif.map((t,n)=>
-  `<div class="r"><span><b>${t.ad}</b> · ${t.tip}<br><small>Peşin $${t.pesin}M · yarış $${t.g}M · puan +$${t.b}M · ${t.kalan} yarış</small></span>${duy("Seç",`kabul(${n})`,o.sp.length>=3)}</div>`).join("") + duy("Hepsini reddet","reddet()") + `</div>` : "";
+  `<div class="r"><span><b>${t.ad}</b> · ${t.tip}<br><small>Peşin $${t.pesin}M · yarış $${t.g}M · 10+ puan +$${t.b}M · ${t.kalan} yarış</small></span>${duy("Seç",`kabul(${n})`,o.sp.length>=3)}</div>`).join("") + duy("Hepsini reddet","reddet()") + `</div>` : "";
 const patronReyting = () => { const h=o.heyet["Takım Patronu"]; if (!h) return 0; const i=PATRON.indexOf(h[0]); return i>=0 ? PREYTING[i] : 75+h[1]*2; };
 const fiyat = h => Math.round((HISSE[h][1] + o.lv[h]*4) * (o.heyet["Tasarım Direktörü"] ? .9 : 1));
-const sans = h => Math.max(.3, Math.min(.95, HISSE[h][3] - o.lv[h]*.05 + (o.heyet["Teknik Direktör"]?.[1]?.valueOf() ? .1 : 0)));
+const sans = h => Math.max(.3, Math.min(.95, HISSE[h][3] - o.lv[h]*.05 + (o.heyet["Teknik Direktör"] ? .1 : 0)));
 function projeler(){
   const haber = [];
   o.is = o.is.filter(p => {
@@ -102,15 +105,16 @@ function transferler(){
   }); });
   const havuz = bos.concat(o.serbest).sort((a,b)=>b[1]+Math.random()*12-a[1]-Math.random()*12);
   o.kadro.forEach((k,i) => { if (i!==o.t) [0,1].forEach(n => {
-    if (!k[n]) { const [ad,r]=havuz.shift(); k[n]=ad; k[n+2]=r; o.c[ad]=sayi(1,3); }
+    if (!k[n] && havuz.length) { const [ad,r]=havuz.shift(); k[n]=ad; k[n+2]=r; o.c[ad]=sayi(1,3); }
   }); });
   o.serbest = havuz;
 }
 function yeniSezon(){
+  durdur();
   o.pilot.forEach(p => {
     if (muq(p[0]) <= 1) { o.pul=Math.max(0,o.pul-uzatQiymet(p[1])); o.c[p[0]]=2; } else o.c[p[0]]--;
   });
-  transferler();
+  transferler(); o.pilot.forEach(p=>p[1]=yasla(p[1])); o.kadro.forEach(k=>{k[2]=yasla(k[2]);k[3]=yasla(k[3]);}); o.serbest.forEach(p=>p[1]=yasla(p[1]));
   Object.keys(o.heyet).forEach(v => { const h=o.heyet[v]; if (--h[3] <= 0) delete o.heyet[v]; else o.pul=Math.max(0,o.pul-maas(h)); });
   o.hisse = o.hisse.map(x=>Math.floor(x/2));
   Object.values(o.ai||{}).forEach(r => r.g=Math.floor(r.g/2));
@@ -119,9 +123,10 @@ function yeniSezon(){
   cek();
 }
 let o = null, seh = "ev";
-try { o = JSON.parse(localStorage.getItem("gm11")); } catch (e) {}
+try { o = JSON.parse(localStorage.getItem("gm12")); } catch (e) {}
 
 function yeni(i){
+  durdur();
   o = {t:i, pul:60, yaris:0, movsum:1, pilot:[[KOM[i][2],reyting(i,0)],[KOM[i][3],reyting(i,1)]], kadro:KOM.map(k=>k.slice(2)), serbest:BAZAR.map(p=>[p[0],p[1]]), log:[], grid:null, onceki:null,
        heyet:{"Takım Patronu":[PATRON[i],3,15,2]}, c:{}, sp:[], teklif:null, harcanan:0, hisse:HISSE.map(()=>0), lv:HISSE.map(()=>0), is:[], kx:{}, px:{}, son:"Sezona hoş geldin!"};
   o.teklif = yeniTeklif(); o.hava = havaYeni();
@@ -138,9 +143,9 @@ function rakipOyna(kazanilan){
     if (i===o.t) return;
     const r = rakip(i);
     r.p += 8 + Math.ceil((kazanilan[i]||0)/2);
-    if (r.p >= 14 && Math.random() < 0.5) { r.p -= 14; r.g += 1 + Math.floor(Math.random()*3); haber.push(k[0]); }
+    if (r.p >= 14 && Math.random() < 0.5) { r.p -= 14; const d = Math.random()<.2 ? -sayi(1,2) : sayi(1,3); r.g += d; haber.push(k[0]+(d>0?" ▲ +"+d:" ▼ "+d)); }
   });
-  return haber.length ? " | 🔧 Geliştiren: " + haber.join(", ") : "";
+  return haber.length ? " | 🔧 Araç geliştirme: " + haber.join(", ") : "";
 }
 
 const takimP = i => i===o.t ? o.pilot : [[o.kadro[i][0],o.kadro[i][2]],[o.kadro[i][1],o.kadro[i][3]]];
@@ -151,33 +156,33 @@ const guc = x => arac(x.k) + x.r + (o.hava.yagis ? (islak(x.ad)-80)*.8 : 0);
 const siralaYer = () => Object.fromEntries([["k",o.kx],["p",o.px]].map(([t,m])=>[t,Object.keys(m).sort((a,b)=>m[b]-m[a])]));
 function siralama(){
   const c = KOM.flatMap((k,i) => takimP(i).map(p=>({k:i, ad:p[0], r:p[1]})));
-  o.grid = c.map(x=>({...x, z:guc(x)+Math.random()*30})).sort((a,b)=>b.z-a.z);
+  o.grid = c.map(x=>({...x, z:guc(x)+Math.random()*18})).sort((a,b)=>b.z-a.z);
   cek();
 }
-function yaris(stop){
+function yaris(stop,ready){
   if (!o.grid) return;
   titre("heavy");
   o.onceki = siralaYer();
   const risk = .02 + [0,6].reduce((a,h)=>a+o.lv[h]*.008+(o.hisse[h]<0?.05:0),0);
-  const c = o.grid.map((x,n) => {
+  const c = ready || o.grid.map((x,n) => {
     const iki = x.k===o.t ? stop===2 : Math.random()<.5;
     return {...x, yer:n+1, dnf: Math.random() < (x.k===o.t?risk:.05) + (iki?.02:0),
       z: guc(x) + (22-n)*1.2 + (iki ? 4+Math.random()*52 : 10+Math.random()*30)};
   }).sort((a,b)=>a.dnf-b.dnf || b.z-a.z);
   let gelir = 3, puan = 0, kazanilan = {};
-  const log = [`${o.hava.yagis?"🌧 Yağışlı":"☀️ Kuru"} yarış · Kazanan: ${c[0].ad}`];
+  const log = [`${(ready?ready.ry:o.hava.yagis)?"🌧 Yağışlı":"☀️ Kuru"} yarış · 🥇${c[0].ad} 🥈${c[1].ad} 🥉${c[2].ad}${ready?.fl?` · ⚡ ${ready.fl} (+1)`:""}`];
   c.forEach((x,n) => {
     const xal = x.dnf ? 0 : [25,18,15,12,10,8,6,4,2,1][n] || 0;
     o.kx[x.k] = (o.kx[x.k]||0) + xal; o.px[x.ad] = (o.px[x.ad]||0) + xal;
     kazanilan[x.k] = (kazanilan[x.k]||0) + xal;
     if (x.k===o.t) { puan += xal; log.push(`${x.ad}: P${x.yer} → ${x.dnf?"DNF 💥":"P"+(n+1)} (+${xal})`); }
   });
-  o.sp.forEach(x => gelir += x.g + (puan>0 ? x.b : 0));
-  o.pul += gelir; log.push(`💰 Gelir +$${gelir}M`);
+  o.sp.forEach(x => gelir += x.g + (puan>=10 ? x.b : 0));
+  o.pul += gelir; log.push(`💰 Gelir +$${gelir}M`); const rem=c.filter(x=>x.k===o.t&&x.dnf).length*5; if(rem){ o.pul=Math.max(0,o.pul-rem); log.push(`🔧 Kaza onarımı -$${rem}M`); }
   teklifKontrol();
   const g = projeler(), r = rakipOyna(kazanilan);
   [g,r].forEach(t => t && log.push(t.replace(" | ","")));
-  o.log = log; o.yaris++; o.grid = null; o.hava = havaYeni();
+  o.log = log; o.yaris++; o.grid = null; o.live = null; o.hava = havaYeni();
   if (o.yaris === TREK.length) {
     const ilk = m => Object.entries(m).sort((a,b)=>b[1]-a[1])[0];
     o.cemp = {p:ilk(o.px), k:ilk(o.kx)};
@@ -188,10 +193,10 @@ function yaris(stop){
   }
   cek();
 }
-function hisseAl(h){ if (o.harcanan+fiyat(h)>LIMIT) return; o.harcanan+=fiyat(h); o.pul-=fiyat(h); o.is.push({h, kalan:HISSE[h][2]}); cek(); }
+function hisseAl(h){ if (o.harcanan+fiyat(h)>LIMIT || o.pul<fiyat(h)) return; o.harcanan+=fiyat(h); o.pul-=fiyat(h); o.is.push({h, kalan:HISSE[h][2]}); cek(); }
 const bonservis = g => Math.max(6,(g-70)*2);
-function pilotAl(i,y){ const p=o.serbest[i]; o.pul-=bonservis(p[1]); o.serbest.splice(i,1,o.pilot[y]); o.pilot[y]=p; o.c[p[0]]=2; o.grid=null; cek(); }
-function isciAl(v,i){ const h=HEYET[v][i]; o.pul-=h[2]; o.heyet[v]=[...h,2]; cek(); }
+function pilotAl(i,y){ const p=o.serbest[i]; if (!p || o.pul<bonservis(p[1])) return; o.pul-=bonservis(p[1]); o.serbest.splice(i,1,o.pilot[y]); o.pilot[y]=p; o.c[p[0]]=2; o.grid=null; cek(); }
+function isciAl(v,i){ const h=HEYET[v][i]; if (!h || o.pul<h[2]) return; o.pul-=h[2]; o.heyet[v]=[...h,2]; cek(); }
 function get(s){ seh=s; cek(); }
 
 const duy = (yazi,emr,olmaz) => `<button onclick="${emr}" ${olmaz?"disabled":""}>${yazi}</button>`;
@@ -207,8 +212,8 @@ function titre(g){ window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(g); }
 let silOnay = false;
 function sifirla(){
   if (!silOnay) { silOnay = true; return cek(); }
-  silOnay = false; o = null; seh = "ev";
-  try { localStorage.removeItem("gm11"); } catch (e) {}
+  silOnay = false; durdur(); o = null; seh = "ev";
+  try { localStorage.removeItem("gm12"); } catch (e) {}
   cek();
 }
 document.addEventListener?.("click", e => e.target.closest("button") && titre("medium"));
@@ -218,7 +223,7 @@ function cedvel(siyahi){
 
 const SEH = {
  finans: () => duy(silOnay?"Emin misin? Tekrar bas":"🔄 Yeni kariyer","sifirla()") + `<h2>Finans</h2><div class="k">${sira("Kasa",`$${o.pul}M`)}${sira("Limit harcaması",`$${o.harcanan}M / $${LIMIT}M`)}<small>Limite sadece parça geliştirme dahildir.</small></div>
-   <h2>Sponsorlar (${o.sp.length}/3)</h2>` + teklifKart() + (o.sp.map(x=>`<div class="k"><b>${x.ad}</b><br><small>Yarış başı $${x.g}M · puan bonusu $${x.b}M · ${x.kalan} yarış kaldı</small></div>`).join("") || `<div class="k">Henüz sponsor yok. Teklifler rastgele gelir.</div>`) +
+   <h2>Sponsorlar (${o.sp.length}/3)</h2>` + teklifKart() + (o.sp.map(x=>`<div class="k"><b>${x.ad}</b><br><small>Yarış başı $${x.g}M · 10+ puan bonusu $${x.b}M · ${x.kalan} yarış kaldı</small></div>`).join("") || `<div class="k">Henüz sponsor yok. Teklifler rastgele gelir.</div>`) +
    `<h2>Sezon Sonu Ödülü</h2><div class="k">${ODUL.map((m,n)=>sira(`${n+1}. sıra`,`$${m}M`)).join("")}</div>`,
  reyting: () => {
    const takimlar = KOM.map((k,i) => ({ad:k[0], ben:i===o.t,
@@ -233,15 +238,15 @@ const SEH = {
    `<div class="k"><b>${KOM[o.t][0]}</b><br><small>Sezon ${o.movsum} · Araç gücü ${masin()}</small><br>👔 ${o.heyet["Takım Patronu"]?.[0] || "Takım patronu yok!"} · reyting ${patronReyting()}</div>
    <div class="grid">${o.pilot.map((p,i)=>`<div class="k">👤 <b>${p[0]}</b><br><small>${o.px[p[0]]||0} puan · ıslak ${islak(p[0])}<br>Sözleşme ${muq(p[0])} sezon</small><br>${duy("Uzat $"+uzatQiymet(p[1])+"M",`uzat(${i})`,o.pul<uzatQiymet(p[1]))}</div>`).join("")}</div>
    ${teklifKart()}` + (o.log.length ? `<div class="k"><b>📰 Son yarış</b>${o.log.map(t=>`<div class="r">${t}</div>`).join("")}</div>` : "") +
-   `<div class="k">` + (o.yaris>=TREK.length ? duy("YENİ SEZON ➜","yeniSezon()") : `📅 <b>${TREK[o.yaris]}</b> (${o.yaris+1}/${TREK.length}) · 🌧 yağış ihtimali %${o.hava.p}<br>` +
-     (!o.grid ? `<button class="go" onclick="siralama()">SIRALAMA TURU ➜</button>` :
+   `<div class="k">` + (o.yaris>=TREK.length ? duy("YENİ SEZON ➜","yeniSezon()") : `📅 <b>${TREK[o.yaris]}</b> (${o.yaris+1}/${TREK.length}) · ${LAPS[o.yaris]} tur · 🌧 yağış ihtimali %${o.hava.p}<br>` +
+     (o.live ? canli() : !o.grid ? `<button class="go" onclick="siralama()">SIRALAMA TURU ➜</button>` :
        `<div class="r">Hava: ${o.hava.yagis?"🌧 Yağışlı":"☀️ Kuru"}</div>` + o.grid.map((x,n)=>x.k===o.t?sira(x.ad,"P"+(n+1),true):"").join("") +
-       duy("1 Pit-stop (güvenli)","yaris(1)") + duy("2 Pit-stop (agresif)","yaris(2)"))) + `</div>`,
+       stratKart())) + `</div>`,
  cedvel: () => `<h2>Takımlar</h2><div class="k">${fark(KOM.map((k,i)=>[String(i),k[0],o.kx[i]||0,i===o.t]),"k")}</div>
    <h2>Pilotlar</h2><div class="k">${fark(KOM.flatMap((k,i)=>takimP(i).map(p=>[p[0],p[0],o.px[p[0]]||0,i===o.t])),"p")}</div>`,
  pilot: () => `<h2>Serbest Pilotlar</h2>` + o.serbest.map((p,i)=>`<div class="k"><b>${p[0]}</b> · güç ${p[1]} · ıslak ${islak(p[0])} · $${bonservis(p[1])}M<br>` +
      [0,1].map(y=>duy(`${o.pilot[y][0]} yerine`,`pilotAl(${i},${y})`,o.pul<bonservis(p[1]))).join("") + `</div>`).join(""),
- heyet: () => `<div class="k"><small>Teknik Direktör: gelişim şansı +%10 · Tasarım Direktörü: parça fiyatı -%10 · Maaşlar her sezon başı ödenir.</small></div><h2>Mevcut Ekip</h2><div class="k">` + Object.entries(o.heyet).map(([v,h])=>
+ heyet: () => `<div class="k"><small>Teknik Direktör: gelişim şansı +%10 · Tasarım Direktörü: parça fiyatı -%10 · Strateji Müdürü / Yarış Mühendisi / Veri Mühendisi: yarış içi strateji hakkı +1 (Müdür: Safety Car uyarısı) · Maaşlar her sezon başı ödenir.</small></div><h2>Mevcut Ekip</h2><div class="k">` + Object.entries(o.heyet).map(([v,h])=>
      `<div class="r"><span><b>${h[0]}</b><br><small>${v} · sözleşme ${h[3]} sezon · maaş $${maas(h)}M</small></span>` + duy("Uzat $"+h[2]+"M",`isciUzat('${v}')`,o.pul<h[2]) + `</div>`).join("") + `</div>` + Object.entries(HEYET).map(([v,l])=>`<h2>${v}</h2><div class="k">` +
    l.map((h,i)=>`<div class="r"><span>${h[0]}<br><small>araca +${h[1]}${o.heyet[v]?.[0]===h[0]?` · sözleşme ${o.heyet[v][3]} sezon`:""}</small></span>` +
      duy(o.heyet[v]?.[0]===h[0]?"Görevde":"$"+h[2]+"M",`isciAl('${v}',${i})`,o.heyet[v]?.[0]===h[0]||o.pul<h[2])+`</div>`).join("")+`</div>`).join(""),
@@ -257,14 +262,195 @@ function cek(){
   if (!o) {
     nav.innerHTML = "";
     ekran.innerHTML = "<h2>Takımını seç</h2>" + KOM.map((k,i)=>
-      `<div class="k"><b>${k[0]}</b> · güç ${k[1]}<br><small>${k[2]}, ${k[3]}</small><br>${duy("Seç",`yeni(${i})`)}</div>`).join("");
+      `<div class="k"><b>${k[0]}</b> · güç ${k[1]}<br><small>${k[2]} (${k[4]}), ${k[3]} (${k[5]})</small><br>${duy("Seç",`yeni(${i})`)}</div>`).join("");
     return;
   }
-  try { localStorage.setItem("gm11", JSON.stringify(o)); } catch (e) {}
-  ekran.innerHTML = `<div class="r"><b>GRID MANAGER v11</b><b>💰 $${o.pul}M</b></div><br>` + SEH[seh]();
+  try { localStorage.setItem("gm12", JSON.stringify(o)); } catch (e) {}
+  ekran.innerHTML = `<div class="r"><b>GRID MANAGER v12</b><b>${o.pul<10?"⚠️ ":""}💰 $${o.pul}M</b></div><br>` + SEH[seh]();
   nav.innerHTML = Object.entries(MENYU).map(([s,y])=>
     `<button class="${s===seh?"a":""}" onclick="get('${s}')">${y}</button>`).join("");
 }
+
+// ===== CANLI YARIŞ, MİNİ PİST, STRATEJİ ŞÖBƏSİ =====
+const STAGE = 8;
+const STRAT = ["Strateji Müdürü","Yarış Mühendisi","Veri Mühendisi"];
+const TCOL = ["#27f4d2","#e80020","#3671c6","#ff8000","#6692ff","#ff87bc","#b6babd","#52e252","#64c4ff","#229971","#aab0b8"];
+const SOKAK = ["Suudi Arabistan","Miami","Monako","Madrid","Azerbaycan","Singapur","Las Vegas"];
+const scOlasilik = () => SOKAK.includes(TREK[o.yaris]) ? .2 : .08;
+
+// her yarış adından sabit (hep aynı) mini pist şekli üretir
+function pistYol(ad){
+  let s = [...ad].reduce((a,h)=>(a*31+h.charCodeAt(0))>>>0, 7);
+  const r = () => (s = (s*1664525+1013904223)>>>0) / 4294967296, n = 9;
+  const mid = (a,b) => [(a[0]+b[0])/2, (a[1]+b[1])/2];
+  const P = [...Array(n)].map((_,i)=>{ const a=i/n*6.283, d=20+r()*18; return [50+Math.cos(a)*d*1.3, 50+Math.sin(a)*d]; });
+  let d = "M" + mid(P[n-1],P[0]);
+  P.forEach((p,i) => d += " Q" + p + " " + mid(p,P[(i+1)%n]));
+  return d + "Z";
+}
+
+const LAPS=[58,56,53,57,50,57,70,78,66,71,52,44,70,72,53,57,51,62,56,71,71,50,57,58]; // TREK sırasıyla (real tur sayıları)
+const C={S:{ad:"Yumuşak",rn:"#e80020",hiz:.8,omur:19},M:{ad:"Orta",rn:"#ffd400",hiz:.4,omur:31},H:{ad:"Sert",rn:"#eeeeee",hiz:0,omur:45},
+ I:{ad:"Ara",rn:"#39b54a",hiz:0,omur:36},W:{ad:"Yağmur",rn:"#4f8cff",hiz:0,omur:36}};
+// hava uyumsuzluğu: saniye kaybı / tur
+const hav=(c,w)=>w===0?({I:4,W:7}[c]??0):w===1?({I:0,W:1.5}[c]??3.5):({I:2.5,W:0}[c]??9);
+const hv=(c,w)=>w===0?("IW".includes(c)?"M":c):w===2?"W":("SMH".includes(c)?"I":c);
+let tm=null;
+function aiStrat(n,w){ const a=f=>Math.round(n*f)+sayi(-4,4);
+  if(w) return w>1?{st:"W",p:[[a(.35),"I"],[a(.7),"M"]]}:{st:"I",p:[[a(.5),"M"]]};
+  return [{st:"M",p:[[a(.45),"H"]]},{st:"S",p:[[a(.28),"M"],[a(.64),"M"]]},{st:"H",p:[[a(.5),"M"]]},{st:"M",p:[[a(.35),"H"],[a(.72),"S"]]}][sayi(0,3)]; }
+const stratList=()=>{ const n=LAPS[o.yaris], a=f=>Math.round(n*f), p=o.hava.p;
+  if(o.hava.yagis) return [
+   {ad:"Ara lastik → kuruyunca Orta",not:"Hafif yağmurda doğru seçim; pist kuruyunca slick tak.",st:"I",p:[[a(.5),"M"]],oner:p<=55},
+   {ad:"Yağmur lastiği → Ara → Orta",not:"Şiddetli yağmurda güvenli; daha çok durak.",st:"W",p:[[a(.3),"I"],[a(.65),"M"]],oner:p>55}];
+  const l=[
+   {ad:"1 durak: Orta → Sert",not:"Güvenli. Az durak, trafikte az kayıp.",st:"M",p:[[a(.45),"H"]]},
+   {ad:"2 durak: Yumuşak → Orta → Orta",not:"Agresif. Başta hızlı, sonda taze lastik.",st:"S",p:[[a(.28),"M"],[a(.64),"M"]]},
+   {ad:"2 durak: Orta → Sert → Yumuşak",not:"Son turlarda yumuşakla atak.",st:"M",p:[[a(.35),"H"],[a(.72),"S"]]}];
+  if(p>=30) l.push({ad:"Esnek: Sert → Orta",not:"Yağış gelirse Ara/Yağmur çağırmaya hazır ol.",st:"H",p:[[a(.5),"M"]],oner:p>=45});
+  if(!l.some(x=>x.oner)) l[0].oner=true;
+  return l; };
+const stratKart=()=>`<div class="r"><b>Strateji seç</b><small>Yağış %${o.hava.p} · ${LAPS[o.yaris]} tur${SOKAK.includes(TREK[o.yaris])?" · sokak pisti (SC riski yüksek)":""}</small></div>`+
+  stratList().map((s,i)=>`<div class="r"><span>${s.oner?"⭐ ":""}<b>${s.ad}</b><br><small>${s.not}<br>Duraklar: ${s.p.map(x=>x[0]+". tur").join(", ")}</small></span>${duy("Seç",`basla(${i})`)}</div>`).join("");
+
+function basla(i){
+  const s=stratList()[i], n=LAPS[o.yaris], w=o.hava.yagis?(o.hava.p>55?2:1):0;
+  o.live={s:0,n,hak:3+Object.keys(o.heyet).filter(v=>STRAT.includes(v)).length,mod:"n",sc:0,w,ry:w>0?1:0,hiz:250,g:w?[100,72,52][w]:92,pause:false,bitti:false,
+    msg:["🚦 Yarış başladı! Strateji: "+s.ad],
+    c:o.grid.map((x,k)=>{ const me=x.k===o.t, pl=me?s:aiStrat(n,w);
+      return {i:k,k:x.k,ad:x.ad,r:x.r,yer:k+1,pt:(22-k)*.3,cmp:pl.st,w:0,used:{[pl.st]:1},plan:pl.p.map(q=>q.slice()),dnf:0,pit:0,uy:0}; })};
+  titre("heavy"); cek();
+}
+function mod(m){ const L=o.live; if(!L||L.hak<1||L.mod===m) return; L.hak--; L.mod=m; cek(); }
+function pitCagir(i,c){ const L=o.live, x=L?.c[i]; if(!L||!x||x.pit||x.dnf||L.bitti) return; x.pit=c; x.plan=x.plan.filter(q=>q[0]>L.s+8); cek(); }
+function planKay(i,d){ const L=o.live,x=L?.c[i]; if(!L||!x||L.hak<1||!x.plan.length) return; L.hak--; x.plan[0][0]=Math.max(L.s+1,Math.min(L.n-3,x.plan[0][0]+d)); cek(); }
+function planLas(i,c){ const L=o.live,x=L?.c[i]; if(!L||!x||L.hak<1) return; L.hak--; if(x.plan.length) x.plan[0][1]=c; else x.plan.push([Math.min(L.n-3,L.s+8),c]); cek(); }
+function planEkle(i){ const L=o.live,x=L?.c[i]; if(!L||!x||L.hak<1) return; L.hak--; const son=x.plan.length?x.plan[x.plan.length-1][0]:L.s; x.plan.push([Math.max(L.s+1,Math.min(L.n-3,son+12)),"M"]); cek(); }
+function yasla(r){ return Math.max(60,Math.min(99,r+sayi(-2,2)-(r>92?1:0)+(r<80?1:0))); }
+function sur(v){ if(!o?.live) return; o.live.hiz=v; if(!o.live.pause) kos(); cek(); }
+function oyna(){ const L=o?.live; if(!L) return; L.pause=!L.pause; if(L.pause) durdur(); else kos(); cek(); }
+function bit(){ const L=o?.live; if(!L) return; durdur(); while(L.s<L.n) tur(true); L.pause=false; cek(); }
+function kos(){ clearInterval(tm); tm=setInterval(tik,o.live.hiz); }
+function durdur(){ clearInterval(tm); tm=null; }
+function tik(){
+  const L=o&&o.live; if(!L||L.pause||L.bitti){ durdur(); return; }
+  tur();
+  if(L.pause||L.bitti){ durdur(); cek(); } else { ciz(); if(L.s%10===0) try{ localStorage.setItem("gm12",JSON.stringify(o)); }catch(e){} }
+}
+function aiQerar(x,L,scNow){
+  const pl=x.plan;
+  if(pl.length&&L.s>=pl[0][0]){ const c=hv(pl.shift()[1],L.w); if(c!==x.cmp) x.pit=c; return; }
+  if(hav(x.cmp,L.w)>=2.5&&Math.random()<.35) x.pit=hv("M",L.w);
+  else if(x.w>88) x.pit=hv("M",L.w);
+  else if(scNow&&pl.length&&x.w>45&&Math.random()<.5){ const c=hv(pl.shift()[1],L.w); if(c!==x.cmp) x.pit=c; }
+}
+function tur(oto){
+  const L=o.live; L.s++;
+  const ev=[], scNow=L.sc>0; if(scNow) L.sc--;
+  let dur=false;
+  if(Math.random()<.02+o.hava.p/6000){ const w=Math.random()*100<o.hava.p+10?sayi(1,2):0;
+    if(w!==L.w){ L.w=w; o.hava.yagis=w>0; if(w) L.ry=1; ev.push((w?"🌧 Yağmur başladı ("+(w>1?"şiddetli":"hafif")+")":"☀️ Yağış kesildi, pist kuruyor")+" · 🔧 Öneri: "+(w?(w>1?"Yağmur (W)":"Ara (I)"):"Orta (M)")+" lastiğe geç"); dur=true; } }
+  if(!L.sc&&Math.random()<(SOKAK.includes(TREK[o.yaris])?.012:.006)){ L.sc=4; ev.push("🚨 Safety Car çıktı!"); dur=true; }
+  L.g??=92; const sc=L.sc>0; { const t=L.w===0?Math.min(100,92+L.s*.2):[0,72,52][L.w]; L.g+=Math.sign(t-L.g)*Math.min(3,Math.abs(t-L.g)); }
+  const ord=[...L.c].filter(y=>!y.dnf).sort((a,b)=>b.pt-a.pt); ord.forEach((y,n)=>y.gp=n?ord[n-1].pt-y.pt:99);
+  L.c.forEach(x=>{
+    if(x.dnf) return;
+    const me=x.k===o.t, md=me?L.mod:"n";
+    if(!me) aiQerar(x,L,scNow); else if(x.plan.length&&L.s>=x.plan[0][0]){ const c=hv(x.plan.shift()[1],L.w); if(c!==x.cmp) x.pit=c; }
+    if(x.pit){ x.pt-=(scNow||sc)?8:19; x.pl=1; x.cmp=x.pit; x.w=0; x.uy=0; x.used[x.cmp]=1; x.pit=0; if(me) ev.push("🔧 "+x.ad+" → "+C[x.cmp].ad+" lastik"); }
+    else x.w=Math.min(100,x.w+100/C[x.cmp].omur*{h:1.3,n:1,k:.75}[md]*(L.w===0&&"IW".includes(x.cmp)?3:1)*(sc?.5:1)*((x.gp||99)<1?1.1:1));
+    const dv=guc(x)*.035+C[x.cmp].hiz+{h:.35,n:0,k:-.3}[md]-4.5*Math.pow(x.w/100,3)-hav(x.cmp,L.w)+((x.gp||99)<1&&!sc?.3:0)+Math.random()*.5-.25;
+    x.pt+=sc?3:dv; if(!sc&&!x.pl&&dv>(L.fv??-99)){ L.fv=dv; L.fa=x.ad; } x.pl=0;
+    if(me&&x.w>85&&!x.uy){ x.uy=1; ev.push("🛞 "+x.ad+": lastik bitiyor!"); dur=true; }
+    if(Math.random()<((me?.03:.05)+(md==="h"?.03:0)+(100-L.g)*.0008)/L.n){ x.dnf=1; ev.push("💥 "+x.ad+" yarış dışı"); if(me) dur=true;
+      if(!L.sc&&Math.random()<.4){ L.sc=4; ev.push("🚨 Safety Car"); dur=true; } }
+  });
+  if(L.sc>0){ const mx=Math.max(...L.c.filter(x=>!x.dnf).map(x=>x.pt)); L.c.forEach(x=>x.pt=mx-(mx-x.pt)*.6); }
+  ev.forEach(t=>L.msg.unshift("T"+L.s+" "+t));
+  if(L.s>=L.n){ L.bitti=true; L.msg.unshift("🏁 Yarış bitti!"); }
+  else if(dur&&!oto){ L.pause=true; L.msg.unshift("⏸ Karar zamanı: devam için ▶ bas"); }
+  L.msg=L.msg.slice(0,6);
+}
+function bitir(){
+  const L=o.live; if(!L) return; durdur();
+  const c=L.c.map(x=>{ if(!L.ry&&!x.dnf&&Object.keys(x.used).length<2) x.pt-=20; return {...x,z:x.pt}; }).sort((a,b)=>a.dnf-b.dnf||b.z-a.z);
+  const fi=c.findIndex(x=>x.ad===L.fa); if(L.fa&&fi>=0&&fi<10&&!c[fi].dnf){ o.kx[c[fi].k]=(o.kx[c[fi].k]||0)+1; o.px[L.fa]=(o.px[L.fa]||0)+1; c.fl=L.fa; }
+  c.ry=L.ry; yaris(0,c);
+}
+function cizPist(){
+  const p=document.getElementById("yol"); if(!p||!o.live) return;
+  const L=o.live, len=p.getTotalLength(), act=L.c.filter(x=>!x.dnf), mx=Math.max(...act.map(x=>x.pt));
+  const lead=act.find(x=>x.pt===mx);
+  L.c.forEach(x=>{ const e=document.getElementById("d"+x.i); if(!e) return;
+    if(x.dnf){ e.style.display="none"; return; }
+    const q=p.getPointAtLength((((L.s*.07*len+(x.pt-mx)*len/90)%len)+len)%len);
+    e.style.cx=q.x+"px"; e.style.cy=q.y+"px";
+    if(x.k!==o.t){ e.setAttribute("stroke",x===lead?"#ffd400":"none"); e.setAttribute("stroke-width","1"); }
+    const t=document.getElementById("t"+x.i); if(t){ t.setAttribute("x",q.x+3); t.setAttribute("y",q.y-3); } });
+}
+function ciz(){
+  const L=o.live, g=id=>document.getElementById(id); if(!L||seh!=="ev"||!g("cv")) return;
+  const sr=[...L.c].sort((a,b)=>a.dnf-b.dnf||b.pt-a.pt), mx=sr[0].pt;
+  const rozet=x=>`<b style="background:#222;color:${C[x.cmp].rn};padding:0 5px;border-radius:3px">${x.cmp}</b>`;
+  const gl=L.g>=90?"Kuru":L.g>=65?"Nemli":"Islak";
+  g("cs").innerHTML=`Tur ${L.s}/${L.n} ${["☀️","🌦","🌧"][L.w]} ${L.sc>0?"🚨 SC":""} · Pist grip ${Math.round(L.g)}% (${gl})${o.heyet["Strateji Müdürü"]?` · 📡 SC riski ${SOKAK.includes(TREK[o.yaris])?"yüksek":"normal"}`:""}`;
+  g("cm").innerHTML=L.msg.map((t,n)=>`<div class="r" style="${n===0?"background:#3a2030;font-weight:700":""}">${t}</div>`).join("");
+  g("cv").innerHTML=sr.map((x,n)=>{ const d=x.yer-(n+1); return `<div class="r ${x.k===o.t?"men":""}"><span>${n+1}. ${x.ad} <small>${KOM[x.k][0]} ${d>0?"▲"+d:d<0?"▼"+(-d):""}</small></span><span>${x.dnf?"DNF 💥":`${rozet(x)} ${Math.round(100-x.w)}% ${n?"+"+(mx-x.pt).toFixed(1):""}`}</span></div>`; }).join("");
+  L.c.filter(x=>x.k===o.t).forEach(x=>{ const e=g("ty"+x.i), k=g("ky"+x.i);
+    if(e) e.innerHTML=x.dnf?"DNF 💥":`${rozet(x)} ${C[x.cmp].ad} · lastik grip ${Math.round(100-x.w)}%${x.pit?` · 🔧 növbəti turda pit → ${C[x.pit].ad}`:""}`;
+    if(k) k.innerHTML="Kullanılan: "+Object.keys(x.used).join(" ")+(!L.ry&&Object.keys(x.used).length<2?" · ⚠ Kuru yarışta 2 farklı lastik şart":" · ✅ lastik kuralı tamam"); });
+  cizPist();
+}
+const cb=(f,i,dis)=>["S","M","H","I","W"].map(c=>`<button style="padding:7px 10px" onclick="${f}(${i},'${c}')" ${dis?"disabled":""}><span style="color:${C[c].rn}">●</span>${c}</button>`).join("");
+function canli(){
+  const L=o.live, ad=TREK[o.yaris], me=L.c.filter(x=>x.k===o.t);
+  const mdb=(m,y)=>duy(y,`mod('${m}')`,L.hak<1||L.mod===m);
+  const mk=x=>{ const nx=x.plan[0]; return `<div class="k" style="margin-top:6px;padding:8px"><b>${x.ad}</b> <span id="ty${x.i}"></span><br><small id="ky${x.i}"></small><br>
+   <small>Şimdi pit (ücretsiz):</small><br>${cb("pitCagir",x.i,x.dnf)}<br>
+   <small>Plan: ${nx?`T${nx[0]} → ${C[nx[1]].ad}`:"yok"} · ${x.plan.length} durak</small><br>${duy("−3 tur",`planKay(${x.i},-3)`,L.hak<1||!nx)}${duy("+3 tur",`planKay(${x.i},3)`,L.hak<1||!nx)}${duy("➕ durak",`planEkle(${x.i})`,L.hak<1)}<br>
+   <small>Plan lastiği:</small><br>${cb("planLas",x.i,L.hak<1)}</div>`; };
+  return `<div class="r"><b>${ad}</b><span id="cs"></span></div>
+  <svg viewBox="0 0 100 100" style="width:100%;max-height:230px;background:#181b2b;border-radius:8px">
+   <path id="yol" d="${pistYol(ad)}" fill="none" stroke="#4a4f6a" stroke-width="3.5"/>
+   ${[...L.c].sort((a,b)=>(a.k===o.t)-(b.k===o.t)).filter(x=>!x.dnf).map(x=>
+     `<circle id="d${x.i}" style="transition:cx .25s linear,cy .25s linear" r="${x.k===o.t?2.6:1.6}" fill="${TCOL[x.k]}" ${x.k===o.t?'stroke="#fff" stroke-width=".8"':""}/>`).join("")}${me.map(x=>`<text id="t${x.i}" font-size="4.5" fill="#fff" font-weight="700">${x.ad.split(" ").pop().slice(0,3).toUpperCase()}</text>`).join("")}</svg>
+  <div id="cm"></div>
+  ${L.bitti ? `<button class="go" onclick="bitir()">🏁 SONUCU İŞLE</button>` :
+  `<div class="r"><span>Strateji hakkı (mod/plan): <b>${L.hak}</b> · Mod: <b>${{h:"Hücum",n:"Normal",k:"Koru"}[L.mod]}</b></span></div>
+   <div>${duy(L.pause?"▶ Devam":"⏸ Dur","oyna()")}${duy("1x","sur(250)",L.hiz===250)}${duy("2x","sur(120)",L.hiz===120)}${duy("4x","sur(50)",L.hiz===50)}${duy("⏭ Bitir","bit()")}</div>
+   <div>${mdb("h","🔥 Hücum")}${mdb("n","⚖️ Normal")}${mdb("k","🛡 Koru")}</div>
+   ${me.map(mk).join("")}`}
+  <div id="cv"></div>`;
+}
+const PRN=["#ff3b3b","#27d6ff","#b45cff","#ff3bd4","#e6e6e6","#39ff6a","#ffd400","#ff5577","#ff9a2e"];
+let hsec=1;
+function psec(h){ hsec=h; cek(); }
+SEH.inkisaf=()=>{
+  const sp=(h,tag,a,f)=>`<${tag} ${a} onclick="psec(${h})" style="cursor:pointer;fill:${PRN[h]}${hsec===h?"":f||"99"};stroke:${hsec===h?"#fff":PRN[h]};stroke-width:${hsec===h?1.8:.8}"/>`;
+  const car=`<svg viewBox="0 0 240 120" style="width:100%;background:#0e1018;border-radius:8px">
+   ${sp(3,"rect",'x="66" y="26" width="116" height="68" rx="16"',"22")}
+   ${[[34,12],[34,90],[172,8],[172,94]].map(([x,y])=>`<rect x="${x}" y="${y}" width="${x<100?24:28}" height="${x<100?18:20}" rx="4" fill="#222" stroke="#444"/>`).join("")}
+   ${sp(5,"path",'d="M52 54 L40 30 M52 66 L40 90 M168 54 L184 24 M168 66 L184 96"')}
+   ${[[46,21],[46,99],[186,18],[186,104]].map(([x,y])=>sp(7,"circle",`cx="${x}" cy="${y}" r="4"`)).join("")}
+   ${sp(4,"rect",'x="36" y="53" width="150" height="14" rx="7"')}
+   ${sp(8,"rect",'x="96" y="36" width="58" height="14" rx="6"')}${sp(8,"rect",'x="96" y="70" width="58" height="14" rx="6"')}
+   ${sp(0,"rect",'x="150" y="50" width="30" height="20" rx="6"')}${sp(6,"rect",'x="182" y="53" width="16" height="14" rx="3"')}
+   ${sp(1,"rect",'x="6" y="22" width="14" height="76" rx="3"')}${sp(2,"rect",'x="206" y="26" width="22" height="68" rx="3"')}</svg>`;
+  const h=hsec, p=HISSE[h], is_=o.is.find(x=>x.h===h), kilit=!!is_||o.is.length>=PROJE||o.pul<fiyat(h)||o.harcanan+fiyat(h)>LIMIT;
+  return `<h2>Araç Geliştirme</h2><small>Aynı anda en fazla ${PROJE} proje. Bütçe limiti: $${o.harcanan}M / $${LIMIT}M. Parçaya dokun.</small>`+car+
+   `<div class="k" style="border-top-color:${PRN[h]}"><b>${p[0]}</b> · seviye ${o.lv[h]} · etki ${o.hisse[h]>=0?"+":""}${o.hisse[h]}<br><small>Süre ${p[2]} yarış · başarı şansı %${Math.round(sans(h)*100)} · en fazla +${p[4]}</small><br>`+
+   duy(is_?`Hazırlanıyor (${is_.kalan} yarış)`:`Geliştir $${fiyat(h)}M`,`hisseAl(${h})`,kilit)+`</div>`+
+   HISSE.map((q,i)=>`<button onclick="psec(${i})" style="background:${hsec===i?PRN[i]:"#2a2e45"};color:${hsec===i?"#000":"#fff"}">${q[0]} ${o.hisse[i]>=0?"+":""}${o.hisse[i]}${o.is.some(x=>x.h===i)?" ⏳":""}</button>`).join("");
+};
+
+// takım rengi vurgusu + pist çizimi her render sonrası
+const cek0 = cek;
+cek = function(){
+  cek0();
+  document.documentElement.style.setProperty("--ac", o ? TCOL[o.t] : "#d9223b");
+  if (o && o.live) { ciz(); if (!tm && !o.live.pause && !o.live.bitti) kos(); } else if (tm) durdur();
+};
+
 cek();
 </script>
 </body>
