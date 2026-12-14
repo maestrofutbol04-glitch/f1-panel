@@ -1,57 +1,127 @@
 <!DOCTYPE html>
-<html lang="az">
+<html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>F1 Manager</title>
+<title>Grid Manager</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  body { margin: 0; padding: 20px; font-family: sans-serif; background: #15151e; color: #fff; }
-  h1 { color: #e10600; text-align: center; }
-  .kart { background: #24242f; border-radius: 12px; padding: 16px; margin-bottom: 12px; font-size: 18px; }
-  button { width: 100%; padding: 16px; margin-bottom: 10px; border: 0; border-radius: 12px;
-           background: #e10600; color: #fff; font-size: 18px; }
+*{box-sizing:border-box}
+body{margin:0;padding:12px 12px 80px;font-family:system-ui,sans-serif;background:#12141f;color:#eee;font-size:14px}
+h2{margin:4px 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.k{background:#1f2233;border-radius:8px;padding:12px;margin-bottom:8px;border-top:3px solid #d9223b}
+.r{display:flex;justify-content:space-between;gap:8px;padding:5px 6px;border-bottom:1px solid #30344a}
+.men{background:#fff;color:#111;font-weight:700}
+small{color:#9aa}
+button{border:0;border-radius:6px;padding:10px;margin:6px 4px 0 0;background:#d9223b;color:#fff;font-weight:700}
+button:disabled{background:#444a63}
+.go{width:100%;background:#0f9d9a;font-size:16px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#1f2233}
+nav button{flex:1;margin:0;border-radius:0;background:none;font-size:12px;padding:12px 2px}
+nav button.a{background:#8c1c30}
 </style>
 </head>
 <body>
-  <h1>🏎 F1 Manager</h1>
-  <div class="kart" id="status"></div>
-  <button id="yaris">🏁 Yarış</button>
-  <button id="upgrade">🔧 Bolidi gücləndir ($20M)</button>
-  <div class="kart" id="netice">Yarışa hazırsan?</div>
-
+<div id="ekran"></div>
+<nav id="nav"></nav>
 <script>
-  if (window.Telegram) Telegram.WebApp.expand();
+if (window.Telegram) Telegram.WebApp.expand();
 
-  let o = { pul: 50, bolid: 60, xal: 0 };
-  try { o = JSON.parse(localStorage.getItem("f1")) || o; } catch (e) {}
+// [ad, güc, pilot1, pilot2]
+const KOM = [
+ ["Ferrari",86,"A. Verani","M. Kosta"],["Gümüş Yıldız",84,"J. Harlan","K. Weiss"],
+ ["McLaren",82,"L. Noor","O. Pace"],["Yeşil Şimşek",76,"F. Alvar","T. Brook"],
+ ["Mercedes",74,"P. Laurent","E. Okan"],["Kara Kaplan",72,"R. Aydın","S. Mori"],
+ ["Red Bull",70,"D. Novak","H. Lind"],["Mor GP",68,"N. Silva","C. Ward"],
+ ["Alpine",66,"V. Petrov","I. Sato"],["Hazar Racing",64,"Ü. Həsənli","B. Marek"]];
+// [ad, güc, qiymət]
+const BAZAR = [["E. Rzayev",74,8],["G. Fontaine",82,20],["Z. Korhonen",90,40],["Y. Tanabe",95,60]];
+const HEYET = {
+ "Takım Patronu":[["T. Mansur",2,10],["H. Berg",5,25],["C. Moreau",9,45]],
+ "Teknik Direktör":[["A. Quliyev",2,10],["R. Stein",5,25],["L. Ferro",9,45]],
+ "Tasarım Direktörü":[["N. Ito",2,10],["S. Vale",5,25],["E. Novari",9,45]]};
+const HISSE = ["Motor","Aerodinamik","Şasi","Frenler"];
+const TREK = ["Bakü","Melbourne","Monako","Montreal","Monza","Suzuka","Singapur","Abu Dabi"];
 
-  const el = id => document.getElementById(id);
+let o = null, seh = "ev";
+try { o = JSON.parse(localStorage.getItem("gm4")); } catch (e) {}
 
-  function yenile(mesaj) {
-    el("status").innerHTML = `💰 Büdcə: $${o.pul}M<br>🏎 Bolid: ${o.bolid}<br>🏆 Xal: ${o.xal}`;
-    if (mesaj) el("netice").textContent = mesaj;
-    try { localStorage.setItem("f1", JSON.stringify(o)); } catch (e) {}
+function yeni(i){
+  o = {t:i, pul:60, yaris:0, movsum:1, pilot:[[KOM[i][2],78,0],[KOM[i][3],75,0]],
+       heyet:{}, hisse:[0,0,0,0], is:[], kx:{}, px:{}, son:"Sezona hoş geldin!"};
+  cek();
+}
+const masin = () => KOM[o.t][1] + o.hisse.reduce((a,b)=>a+b,0)
+  + Object.values(o.heyet).reduce((a,h)=>a+h[1],0);
+
+function yaris(){
+  if (o.yaris >= TREK.length) { o.yaris=0; o.movsum++; o.kx={}; o.px={}; o.son="Yeni sezon başladı"; return cek(); }
+  const c = [];
+  KOM.forEach((k,i) => (i===o.t ? o.pilot : [[k[2],80],[k[3],76]]).forEach(p =>
+    c.push({k:i, ad:p[0], g:(i===o.t ? masin() : k[1]+o.movsum*2) + p[1] + Math.random()*40})));
+  c.sort((a,b)=>b.g-a.g);
+  let qazanc = 8, yer = [];
+  c.forEach((x,n) => {
+    const xal = [25,18,15,12,10,8,6,4,2,1][n] || 0;
+    o.kx[x.k] = (o.kx[x.k]||0) + xal;
+    o.px[x.ad] = (o.px[x.ad]||0) + xal;
+    if (x.k===o.t) { qazanc += Math.ceil(xal/2); yer.push(x.ad+": "+(n+1)+"."); }
+  });
+  o.pul += qazanc;
+  o.is.forEach(h => o.hisse[h] += 3);
+  o.is = [];
+  o.son = `🏁 ${TREK[o.yaris]} | ${yer.join(", ")} | +$${qazanc}M`;
+  o.yaris++;
+  cek();
+}
+function hisseAl(h){ o.pul-=12; o.is.push(h); cek(); }
+function pilotAl(i,yer){ o.pul-=BAZAR[i][2]; o.pilot[yer]=[BAZAR[i][0],BAZAR[i][1]]; cek(); }
+function isciAl(v,i){ const h=HEYET[v][i]; o.pul-=h[2]; o.heyet[v]=h; cek(); }
+function get(s){ seh=s; cek(); }
+
+const duy = (yazi,emr,olmaz) => `<button onclick="${emr}" ${olmaz?"disabled":""}>${yazi}</button>`;
+const sira = (ad,d,men) => `<div class="r ${men?"men":""}"><span>${ad}</span><b>${d}</b></div>`;
+function cedvel(siyahi){
+  return siyahi.sort((a,b)=>b[1]-a[1]).map((x,n)=>sira(`${n+1}. ${x[0]}`,x[1],x[2])).join("");
+}
+
+const SEH = {
+ ev: () => `<div class="k"><b>${KOM[o.t][0]}</b><br><small>Sezon ${o.movsum} · Araç gücü ${masin()}</small></div>
+   <div class="grid">${o.pilot.map((p,i)=>`<div class="k">👤 <b>${p[0]}</b><br><small>Araç ${i+1} · ${o.px[p[0]]||0} puan</small></div>`).join("")}</div>
+   <div class="k">${o.son}</div>
+   <div class="k">📅 ${o.yaris<TREK.length ? `Sıradaki: <b>${TREK[o.yaris]}</b> (${o.yaris+1}/${TREK.length})` : "Sezon bitti"}
+   <button class="go" onclick="yaris()">${o.yaris<TREK.length?"YARIŞ ➜":"YENİ SEZON ➜"}</button></div>`,
+ cedvel: () => `<h2>Takımlar</h2><div class="k">${cedvel(KOM.map((k,i)=>[k[0],o.kx[i]||0,i===o.t]))}</div>
+   <h2>Pilotlar</h2><div class="k">${cedvel(KOM.flatMap((k,i)=>(i===o.t?o.pilot.map(p=>p[0]):[k[2],k[3]]).map(a=>[a,o.px[a]||0,i===o.t])))}</div>`,
+ pilot: () => `<h2>Pilot Pazarı</h2>` + BAZAR.map((p,i)=>{
+   const var_ = o.pilot.some(x=>x[0]===p[0]);
+   return `<div class="k"><b>${p[0]}</b> · güç ${p[1]} · $${p[2]}M<br>` +
+     [0,1].map(y=>duy(`${o.pilot[y][0]} yerine`,`pilotAl(${i},${y})`,var_||o.pul<p[2])).join("") + `</div>`;
+ }).join(""),
+ heyet: () => Object.entries(HEYET).map(([v,l])=>`<h2>${v}</h2><div class="k">` +
+   l.map((h,i)=>`<div class="r"><span>${h[0]}<br><small>araca +${h[1]}</small></span>` +
+     duy(o.heyet[v]?.[0]===h[0]?"Görevde":"$"+h[2]+"M",`isciAl('${v}',${i})`,o.heyet[v]?.[0]===h[0]||o.pul<h[2])+`</div>`).join("")+`</div>`).join(""),
+ inkisaf: () => `<h2>Güncellemeler</h2><small>Hazır olması 1 yarış sürer</small>` +
+   HISSE.map((ad,i)=>`<div class="k"><b>${ad}</b> · +${o.hisse[i]}<br>` +
+     duy(o.is.includes(i)?"Hazırlanıyor...":"Geliştir $12M (+3)",`hisseAl(${i})`,o.is.includes(i)||o.pul<12)+`</div>`).join("")
+};
+const MENYU = {ev:"🏠<br>Ana",cedvel:"🏆<br>Puan",pilot:"👤<br>Pilotlar",heyet:"👔<br>Ekip",inkisaf:"🔧<br>Geliştir"};
+
+function cek(){
+  const ekran = document.getElementById("ekran"), nav = document.getElementById("nav");
+  if (!o) {
+    nav.innerHTML = "";
+    ekran.innerHTML = "<h2>Takımını seç</h2>" + KOM.map((k,i)=>
+      `<div class="k"><b>${k[0]}</b> · güç ${k[1]}<br><small>${k[2]}, ${k[3]}</small><br>${duy("Seç",`yeni(${i})`)}</div>`).join("");
+    return;
   }
-
-  el("yaris").onclick = () => {
-    const guc = o.bolid + Math.random() * 60;
-    let yer = 1;
-    for (let i = 0; i < 19; i++) if (60 + Math.random() * 80 > guc) yer++;
-    const xal = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1][yer - 1] || 0;
-    o.xal += xal;
-    o.pul += 10 + xal;
-    yenile(`🏁 ${yer}-ci yer: +${xal} xal, +$${10 + xal}M`);
-  };
-
-  el("upgrade").onclick = () => {
-    if (o.pul < 20) return yenile("❌ Pul çatmır");
-    o.pul -= 20;
-    o.bolid += 5;
-    yenile("🔧 Bolid gücləndi (+5)");
-  };
-
-  yenile();
+  try { localStorage.setItem("gm4", JSON.stringify(o)); } catch (e) {}
+  ekran.innerHTML = `<div class="r"><b>GRID MANAGER</b><b>💰 $${o.pul}M</b></div><br>` + SEH[seh]();
+  nav.innerHTML = Object.entries(MENYU).map(([s,y])=>
+    `<button class="${s===seh?"a":""}" onclick="get('${s}')">${y}</button>`).join("");
+}
+cek();
 </script>
 </body>
 </html>
