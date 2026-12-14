@@ -30,26 +30,101 @@ if (window.Telegram) Telegram.WebApp.expand();
 
 // [ad, güc, pilot1, pilot2]
 const KOM = [
- ["Kırmızı Ok",86,"A. Verani","M. Kosta"],["Gümüş Yıldız",84,"J. Harlan","K. Weiss"],
- ["Turuncu Hız",82,"L. Noor","O. Pace"],["Yeşil Şimşek",76,"F. Alvar","T. Brook"],
- ["Mavi Dalga",74,"P. Laurent","E. Okan"],["Kara Kaplan",72,"R. Aydın","S. Mori"],
- ["Beyaz Kartal",70,"D. Novak","H. Lind"],["Mor GP",68,"N. Silva","C. Ward"],
- ["Sarı Fırtına",66,"V. Petrov","I. Sato"],["Hazar Racing",64,"Ü. Həsənli","B. Marek"]];
+ ["Mercedes",86,"K. Antonelli","G. Russell",92,91],["Ferrari",84,"C. Leclerc","L. Hamilton",93,90],
+ ["Red Bull",82,"M. Verstappen","I. Hadjar",97,83],["McLaren",81,"L. Norris","O. Piastri",93,91],
+ ["Racing Bulls",74,"L. Lawson","A. Lindblad",80,78],["Alpine",72,"P. Gasly","F. Colapinto",85,77],
+ ["Haas",70,"O. Bearman","R. Câmara",82,76],["Audi",70,"N. Hülkenberg","G. Bortoleto",83,80],
+ ["Williams",69,"C. Sainz","A. Albon",88,85],["Aston Martin",68,"F. Alonso","L. Stroll",89,77],
+ ["Cadillac",64,"S. Perez","V. Bottas",81,80]];
 // [ad, güc, qiymət]
-const BAZAR = [["E. Rzayev",74,8],["G. Fontaine",82,20],["Z. Korhonen",90,40],["Y. Tanabe",95,60]];
+const BAZAR = [["J. Doohan",74,8],["G. Zhou",76,12],["Y. Tsunoda",81,20],["E. Ocon",83,26]];
 const HEYET = {
  "Takım Patronu":[["T. Mansur",2,10],["H. Berg",5,25],["C. Moreau",9,45]],
  "Teknik Direktör":[["A. Quliyev",2,10],["R. Stein",5,25],["L. Ferro",9,45]],
  "Tasarım Direktörü":[["N. Ito",2,10],["S. Vale",5,25],["E. Novari",9,45]]};
-const HISSE = ["Motor","Aerodinamik","Şasi","Frenler"];
-const TREK = ["Bakü","Melbourne","Monako","Montreal","Monza","Suzuka","Singapur","Abu Dabi"];
-
+// [parça, fiyat, süre (yarış), başarı şansı, en fazla kazanç]
+const HISSE = [["Motor",20,4,.6,4],["Ön Kanat",10,2,.75,2],["Arka Kanat",10,2,.75,2],["Taban",16,3,.65,3],
+ ["Şasi",18,3,.65,3],["Süspansiyon",12,2,.7,2],["Vites Kutusu",14,3,.7,2],["Frenler",8,1,.8,1],["Soğutma",8,1,.8,1]];
+const PATRON = ["Toto Wolff","Frédéric Vasseur","Laurent Mekies","Andrea Stella","Alan Permane","Flavio Briatore",
+ "Ayao Komatsu","Mattia Binotto","James Vowles","Jonathan Wheatley","Marcin Budkowski"];
+const PROJE = 2;
+const PREYTING = [95,89,86,94,82,84,83,80,85,87,76]; // oyun içi reyting
+const LIMIT = 215; // sezonluk bütçe limiti ($M)
+const ODUL = [150,130,115,100,90,80,70,60,55,50,45];
+const SPONSOR = ["NovaTel","Caspian Air","Volt Energy","Orbit Bank","Titan Tech","Apex Watches","Blue Peak","Zenith Oil","Pixel Soft","Ursa Motors"];
+const sayi = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+// güçlü araca daha iyi teklif gelir
+function yeniTeklif(){
+  const bos = SPONSOR.filter(a => !o.sp.some(x=>x.ad===a)).sort(()=>Math.random()-.5);
+  const ek = Math.max(0, Math.floor((masin()-70)/8));
+  return [["Büyük peşin",2,1,35],["Dengeli",6,2,12],["Puan odaklı",2,9,5]].map(([tip,g,b,pesin],n)=>
+    ({tip, ad:bos[n], g:g+ek+sayi(0,2), b:b+sayi(0,2), pesin:pesin+sayi(0,8), kalan:sayi(6,16)}));
+}
+function teklifKontrol(){
+  o.sp = o.sp.filter(x => --x.kalan > 0);
+  if (!o.teklif && o.sp.length<3 && Math.random()<0.4) o.teklif = yeniTeklif();
+}
+function kabul(n){ const t=o.teklif?.[n]; if (!t || o.sp.length>=3) return; o.pul+=t.pesin; o.sp.push(t); o.teklif=null; cek(); }
+function reddet(){ o.teklif=null; cek(); }
+const teklifKart = () => o.teklif ? `<div class="k"><b>📩 Sponsor teklifleri (birini seç)</b>` + o.teklif.map((t,n)=>
+  `<div class="r"><span><b>${t.ad}</b> · ${t.tip}<br><small>Peşin $${t.pesin}M · yarış $${t.g}M · puan +$${t.b}M · ${t.kalan} yarış</small></span>${duy("Seç",`kabul(${n})`,o.sp.length>=3)}</div>`).join("") + duy("Hepsini reddet","reddet()") + `</div>` : "";
+const patronReyting = () => { const h=o.heyet["Takım Patronu"]; if (!h) return 0; const i=PATRON.indexOf(h[0]); return i>=0 ? PREYTING[i] : 75+h[1]*2; };
+const fiyat = h => Math.round((HISSE[h][1] + o.lv[h]*4) * (o.heyet["Tasarım Direktörü"] ? .9 : 1));
+const sans = h => Math.max(.3, Math.min(.95, HISSE[h][3] - o.lv[h]*.05 + (o.heyet["Teknik Direktör"]?.[1]?.valueOf() ? .1 : 0)));
+function projeler(){
+  const haber = [];
+  o.is = o.is.filter(p => {
+    if (--p.kalan > 0) return true;
+    const ad = HISSE[p.h][0];
+    if (Math.random() < sans(p.h)) {
+      const art = 1 + Math.floor(Math.random()*HISSE[p.h][4]);
+      o.hisse[p.h] += art; o.lv[p.h]++; haber.push(`✅ ${ad} +${art}`);
+    } else if (Math.random() < .25) { o.hisse[p.h]--; haber.push(`❌ ${ad} ters tepti -1`); }
+    else haber.push(`❌ ${ad} başarısız`);
+    return false;
+  });
+  return haber.length ? " | " + haber.join(", ") : "";
+}
+function isciUzat(v){ const h=o.heyet[v]; o.pul-=h[2]; h[3]+=2; cek(); }
+const TREK = ["Avustralya","Çin","Japonya","Bahreyn","Suudi Arabistan","Miami","Kanada","Monako","İspanya","Avusturya","Britanya","Belçika","Macaristan","Hollanda","İtalya","Madrid","Azerbaycan","Singapur","ABD","Meksika","Brezilya","Las Vegas","Katar","Abu Dabi"];
+const reyting = (i,n) => KOM[i][4+n];
+// müqavilə: qalan mövsüm sayı
+const muq = ad => o.c[ad] ??= 1 + [...ad].reduce((a,h)=>a+h.charCodeAt(0),0) % 3;
+const uzatQiymet = g => Math.round((g-60)/2);
+function uzat(y){ const p=o.pilot[y]; o.pul-=uzatQiymet(p[1]); o.c[p[0]]=muq(p[0])+2; cek(); }
+const maas = h => Math.round(h[2]/3);
+function transferler(){
+  const bos = [];
+  o.kadro.forEach((k,i) => { if (i!==o.t) [0,1].forEach(n => {
+    if (muq(k[n])>1) o.c[k[n]]--;
+    else if (Math.random()<.6) { bos.push([k[n],k[n+2]]); k[n]=null; }
+    else o.c[k[n]]=2;
+  }); });
+  const havuz = bos.concat(o.serbest).sort((a,b)=>b[1]+Math.random()*12-a[1]-Math.random()*12);
+  o.kadro.forEach((k,i) => { if (i!==o.t) [0,1].forEach(n => {
+    if (!k[n]) { const [ad,r]=havuz.shift(); k[n]=ad; k[n+2]=r; o.c[ad]=sayi(1,3); }
+  }); });
+  o.serbest = havuz;
+}
+function yeniSezon(){
+  o.pilot.forEach(p => {
+    if (muq(p[0]) <= 1) { o.pul=Math.max(0,o.pul-uzatQiymet(p[1])); o.c[p[0]]=2; } else o.c[p[0]]--;
+  });
+  transferler();
+  Object.keys(o.heyet).forEach(v => { const h=o.heyet[v]; if (--h[3] <= 0) delete o.heyet[v]; else o.pul=Math.max(0,o.pul-maas(h)); });
+  o.hisse = o.hisse.map(x=>Math.floor(x/2));
+  Object.values(o.ai||{}).forEach(r => r.g=Math.floor(r.g/2));
+  o.yaris=0; o.movsum++; o.harcanan=0; o.kx={}; o.px={}; o.is=[]; o.cemp=null; o.onceki=null;
+  o.log=["Yeni sezon başladı, transferler yapıldı, maaşlar ödendi."];
+  cek();
+}
 let o = null, seh = "ev";
-try { o = JSON.parse(localStorage.getItem("gm4")); } catch (e) {}
+try { o = JSON.parse(localStorage.getItem("gm11")); } catch (e) {}
 
 function yeni(i){
-  o = {t:i, pul:60, yaris:0, movsum:1, pilot:[[KOM[i][2],78,0],[KOM[i][3],75,0]],
-       heyet:{}, hisse:[0,0,0,0], is:[], kx:{}, px:{}, son:"Sezona hoş geldin!"};
+  o = {t:i, pul:60, yaris:0, movsum:1, pilot:[[KOM[i][2],reyting(i,0)],[KOM[i][3],reyting(i,1)]], kadro:KOM.map(k=>k.slice(2)), serbest:BAZAR.map(p=>[p[0],p[1]]), log:[], grid:null, onceki:null,
+       heyet:{"Takım Patronu":[PATRON[i],3,15,2]}, c:{}, sp:[], teklif:null, harcanan:0, hisse:HISSE.map(()=>0), lv:HISSE.map(()=>0), is:[], kx:{}, px:{}, son:"Sezona hoş geldin!"};
+  o.teklif = yeniTeklif(); o.hava = havaYeni();
   cek();
 }
 const masin = () => KOM[o.t][1] + o.hisse.reduce((a,b)=>a+b,0)
@@ -63,65 +138,119 @@ function rakipOyna(kazanilan){
     if (i===o.t) return;
     const r = rakip(i);
     r.p += 8 + Math.ceil((kazanilan[i]||0)/2);
-    if (r.p >= 12 && Math.random() < 0.6) { r.p -= 12; r.g += 3; haber.push(k[0]); }
+    if (r.p >= 14 && Math.random() < 0.5) { r.p -= 14; r.g += 1 + Math.floor(Math.random()*3); haber.push(k[0]); }
   });
   return haber.length ? " | 🔧 Geliştiren: " + haber.join(", ") : "";
 }
 
-function yaris(){
-  if (o.yaris >= TREK.length) { o.yaris=0; o.movsum++; o.kx={}; o.px={}; o.son="Yeni sezon başladı"; return cek(); }
-  const c = [];
-  KOM.forEach((k,i) => (i===o.t ? o.pilot : [[k[2],80],[k[3],76]]).forEach(p =>
-    c.push({k:i, ad:p[0], g:(i===o.t ? masin() : k[1]+rakip(i).g) + p[1] + Math.random()*40})));
-  c.sort((a,b)=>b.g-a.g);
-  let qazanc = 8, yer = [], kazanilan = {};
-  c.forEach((x,n) => {
-    const xal = [25,18,15,12,10,8,6,4,2,1][n] || 0;
-    o.kx[x.k] = (o.kx[x.k]||0) + xal;
-    o.px[x.ad] = (o.px[x.ad]||0) + xal;
-    kazanilan[x.k] = (kazanilan[x.k]||0) + xal;
-    if (x.k===o.t) { qazanc += Math.ceil(xal/2); yer.push(x.ad+": "+(n+1)+"."); }
-  });
-  o.pul += qazanc;
-  o.is.forEach(h => o.hisse[h] += 3);
-  o.is = [];
-  o.son = `🏁 ${TREK[o.yaris]} | ${yer.join(", ")} | +$${qazanc}M`;
-  o.son += rakipOyna(kazanilan);
-  o.yaris++;
+const takimP = i => i===o.t ? o.pilot : [[o.kadro[i][0],o.kadro[i][2]],[o.kadro[i][1],o.kadro[i][3]]];
+const islak = ad => 60 + [...ad].reduce((a,h)=>a*7+h.charCodeAt(0),0) % 41;
+const arac = i => i===o.t ? masin() : KOM[i][1]+rakip(i).g;
+const havaYeni = () => { const p=sayi(0,70); return {p, yagis:Math.random()*100<p}; };
+const guc = x => arac(x.k) + x.r + (o.hava.yagis ? (islak(x.ad)-80)*.8 : 0);
+const siralaYer = () => Object.fromEntries([["k",o.kx],["p",o.px]].map(([t,m])=>[t,Object.keys(m).sort((a,b)=>m[b]-m[a])]));
+function siralama(){
+  const c = KOM.flatMap((k,i) => takimP(i).map(p=>({k:i, ad:p[0], r:p[1]})));
+  o.grid = c.map(x=>({...x, z:guc(x)+Math.random()*30})).sort((a,b)=>b.z-a.z);
   cek();
 }
-function hisseAl(h){ o.pul-=12; o.is.push(h); cek(); }
-function pilotAl(i,yer){ o.pul-=BAZAR[i][2]; o.pilot[yer]=[BAZAR[i][0],BAZAR[i][1]]; cek(); }
-function isciAl(v,i){ const h=HEYET[v][i]; o.pul-=h[2]; o.heyet[v]=h; cek(); }
+function yaris(stop){
+  if (!o.grid) return;
+  titre("heavy");
+  o.onceki = siralaYer();
+  const risk = .02 + [0,6].reduce((a,h)=>a+o.lv[h]*.008+(o.hisse[h]<0?.05:0),0);
+  const c = o.grid.map((x,n) => {
+    const iki = x.k===o.t ? stop===2 : Math.random()<.5;
+    return {...x, yer:n+1, dnf: Math.random() < (x.k===o.t?risk:.05) + (iki?.02:0),
+      z: guc(x) + (22-n)*1.2 + (iki ? 4+Math.random()*52 : 10+Math.random()*30)};
+  }).sort((a,b)=>a.dnf-b.dnf || b.z-a.z);
+  let gelir = 3, puan = 0, kazanilan = {};
+  const log = [`${o.hava.yagis?"🌧 Yağışlı":"☀️ Kuru"} yarış · Kazanan: ${c[0].ad}`];
+  c.forEach((x,n) => {
+    const xal = x.dnf ? 0 : [25,18,15,12,10,8,6,4,2,1][n] || 0;
+    o.kx[x.k] = (o.kx[x.k]||0) + xal; o.px[x.ad] = (o.px[x.ad]||0) + xal;
+    kazanilan[x.k] = (kazanilan[x.k]||0) + xal;
+    if (x.k===o.t) { puan += xal; log.push(`${x.ad}: P${x.yer} → ${x.dnf?"DNF 💥":"P"+(n+1)} (+${xal})`); }
+  });
+  o.sp.forEach(x => gelir += x.g + (puan>0 ? x.b : 0));
+  o.pul += gelir; log.push(`💰 Gelir +$${gelir}M`);
+  teklifKontrol();
+  const g = projeler(), r = rakipOyna(kazanilan);
+  [g,r].forEach(t => t && log.push(t.replace(" | ","")));
+  o.log = log; o.yaris++; o.grid = null; o.hava = havaYeni();
+  if (o.yaris === TREK.length) {
+    const ilk = m => Object.entries(m).sort((a,b)=>b[1]-a[1])[0];
+    o.cemp = {p:ilk(o.px), k:ilk(o.kx)};
+    KOM.map((k,i)=>i).sort((a,b)=>(o.kx[b]||0)-(o.kx[a]||0)).forEach((i,n) => {
+      if (i===o.t) { o.pul += ODUL[n]; o.cemp.sira=n+1; o.cemp.odul=ODUL[n]; }
+      else rakip(i).p += Math.round(ODUL[n]/10);
+    });
+  }
+  cek();
+}
+function hisseAl(h){ if (o.harcanan+fiyat(h)>LIMIT) return; o.harcanan+=fiyat(h); o.pul-=fiyat(h); o.is.push({h, kalan:HISSE[h][2]}); cek(); }
+const bonservis = g => Math.max(6,(g-70)*2);
+function pilotAl(i,y){ const p=o.serbest[i]; o.pul-=bonservis(p[1]); o.serbest.splice(i,1,o.pilot[y]); o.pilot[y]=p; o.c[p[0]]=2; o.grid=null; cek(); }
+function isciAl(v,i){ const h=HEYET[v][i]; o.pul-=h[2]; o.heyet[v]=[...h,2]; cek(); }
 function get(s){ seh=s; cek(); }
 
 const duy = (yazi,emr,olmaz) => `<button onclick="${emr}" ${olmaz?"disabled":""}>${yazi}</button>`;
 const sira = (ad,d,men) => `<div class="r ${men?"men":""}"><span>${ad}</span><b>${d}</b></div>`;
+function fark(l,t){
+  l.sort((a,b)=>b[2]-a[2]);
+  return l.map(([id,ad,xal,men],n)=>{
+    const e = o.onceki?.[t].indexOf(id) ?? -1, d = e<0 ? 0 : e-n;
+    return sira(`${n+1}. ${ad} <small>${d>0?"▲"+d:d<0?"▼"+(-d):""}</small>`, `${xal}${n?` <small>-${l[0][2]-xal}</small>`:""}`, men);
+  }).join("");
+}
+function titre(g){ window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(g); }
+let silOnay = false;
+function sifirla(){
+  if (!silOnay) { silOnay = true; return cek(); }
+  silOnay = false; o = null; seh = "ev";
+  try { localStorage.removeItem("gm11"); } catch (e) {}
+  cek();
+}
+document.addEventListener?.("click", e => e.target.closest("button") && titre("medium"));
 function cedvel(siyahi){
   return siyahi.sort((a,b)=>b[1]-a[1]).map((x,n)=>sira(`${n+1}. ${x[0]}`,x[1],x[2])).join("");
 }
 
 const SEH = {
- ev: () => `<div class="k"><b>${KOM[o.t][0]}</b><br><small>Sezon ${o.movsum} · Araç gücü ${masin()}</small></div>
-   <div class="grid">${o.pilot.map((p,i)=>`<div class="k">👤 <b>${p[0]}</b><br><small>Araç ${i+1} · ${o.px[p[0]]||0} puan</small></div>`).join("")}</div>
-   <div class="k">${o.son}</div>
-   <div class="k">📅 ${o.yaris<TREK.length ? `Sıradaki: <b>${TREK[o.yaris]}</b> (${o.yaris+1}/${TREK.length})` : "Sezon bitti"}
-   <button class="go" onclick="yaris()">${o.yaris<TREK.length?"YARIŞ ➜":"YENİ SEZON ➜"}</button></div>`,
- cedvel: () => `<h2>Takımlar</h2><div class="k">${cedvel(KOM.map((k,i)=>[k[0]+` <small>güç ${i===o.t?masin():k[1]+rakip(i).g}</small>`,o.kx[i]||0,i===o.t]))}</div>
-   <h2>Pilotlar</h2><div class="k">${cedvel(KOM.flatMap((k,i)=>(i===o.t?o.pilot.map(p=>p[0]):[k[2],k[3]]).map(a=>[a,o.px[a]||0,i===o.t])))}</div>`,
- pilot: () => `<h2>Pilot Pazarı</h2>` + BAZAR.map((p,i)=>{
-   const var_ = o.pilot.some(x=>x[0]===p[0]);
-   return `<div class="k"><b>${p[0]}</b> · güç ${p[1]} · $${p[2]}M<br>` +
-     [0,1].map(y=>duy(`${o.pilot[y][0]} yerine`,`pilotAl(${i},${y})`,var_||o.pul<p[2])).join("") + `</div>`;
- }).join(""),
- heyet: () => Object.entries(HEYET).map(([v,l])=>`<h2>${v}</h2><div class="k">` +
-   l.map((h,i)=>`<div class="r"><span>${h[0]}<br><small>araca +${h[1]}</small></span>` +
+ finans: () => duy(silOnay?"Emin misin? Tekrar bas":"🔄 Yeni kariyer","sifirla()") + `<h2>Finans</h2><div class="k">${sira("Kasa",`$${o.pul}M`)}${sira("Limit harcaması",`$${o.harcanan}M / $${LIMIT}M`)}<small>Limite sadece parça geliştirme dahildir.</small></div>
+   <h2>Sponsorlar (${o.sp.length}/3)</h2>` + teklifKart() + (o.sp.map(x=>`<div class="k"><b>${x.ad}</b><br><small>Yarış başı $${x.g}M · puan bonusu $${x.b}M · ${x.kalan} yarış kaldı</small></div>`).join("") || `<div class="k">Henüz sponsor yok. Teklifler rastgele gelir.</div>`) +
+   `<h2>Sezon Sonu Ödülü</h2><div class="k">${ODUL.map((m,n)=>sira(`${n+1}. sıra`,`$${m}M`)).join("")}</div>`,
+ reyting: () => {
+   const takimlar = KOM.map((k,i) => ({ad:k[0], ben:i===o.t,
+     guc: i===o.t ? masin() : k[1]+rakip(i).g, artis: i===o.t ? masin()-k[1] : rakip(i).g}));
+   const suruculer = KOM.flatMap((k,i) => takimP(i)
+     .map(p => [`${p[0]} <small>${k[0]} · ${muq(p[0])} sezon</small>`, p[1], i===o.t]));
+   return `<h2>Takım Reytingi</h2><div class="k">` + takimlar.sort((a,b)=>b.guc-a.guc)
+       .map((t,n)=>sira(`${n+1}. ${t.ad} <small>(+${t.artis})</small>`, t.guc, t.ben)).join("") +
+     `</div><h2>Takım Patronu Reytingi</h2><div class="k">` + cedvel(KOM.map((k,i)=>[`${i===o.t ? (o.heyet["Takım Patronu"]?.[0]||"Boş") : PATRON[i]} <small>${k[0]}</small>`, i===o.t ? patronReyting() : PREYTING[i], i===o.t])) + `</div><h2>Sürücü Reytingi</h2><div class="k">${cedvel(suruculer)}</div>`;
+ },
+ ev: () => (o.cemp ? `<div class="k"><b>🏆 SEZON ŞAMPİYONLARI</b><br>Sürücü: <b>${o.cemp.p[0]}</b> (${o.cemp.p[1]} puan)<br>Takım: <b>${KOM[o.cemp.k[0]][0]}</b> (${o.cemp.k[1]} puan)<br>Sıran: <b>${o.cemp.sira}.</b> · Ödül: <b>$${o.cemp.odul}M</b></div>` : "") +
+   `<div class="k"><b>${KOM[o.t][0]}</b><br><small>Sezon ${o.movsum} · Araç gücü ${masin()}</small><br>👔 ${o.heyet["Takım Patronu"]?.[0] || "Takım patronu yok!"} · reyting ${patronReyting()}</div>
+   <div class="grid">${o.pilot.map((p,i)=>`<div class="k">👤 <b>${p[0]}</b><br><small>${o.px[p[0]]||0} puan · ıslak ${islak(p[0])}<br>Sözleşme ${muq(p[0])} sezon</small><br>${duy("Uzat $"+uzatQiymet(p[1])+"M",`uzat(${i})`,o.pul<uzatQiymet(p[1]))}</div>`).join("")}</div>
+   ${teklifKart()}` + (o.log.length ? `<div class="k"><b>📰 Son yarış</b>${o.log.map(t=>`<div class="r">${t}</div>`).join("")}</div>` : "") +
+   `<div class="k">` + (o.yaris>=TREK.length ? duy("YENİ SEZON ➜","yeniSezon()") : `📅 <b>${TREK[o.yaris]}</b> (${o.yaris+1}/${TREK.length}) · 🌧 yağış ihtimali %${o.hava.p}<br>` +
+     (!o.grid ? `<button class="go" onclick="siralama()">SIRALAMA TURU ➜</button>` :
+       `<div class="r">Hava: ${o.hava.yagis?"🌧 Yağışlı":"☀️ Kuru"}</div>` + o.grid.map((x,n)=>x.k===o.t?sira(x.ad,"P"+(n+1),true):"").join("") +
+       duy("1 Pit-stop (güvenli)","yaris(1)") + duy("2 Pit-stop (agresif)","yaris(2)"))) + `</div>`,
+ cedvel: () => `<h2>Takımlar</h2><div class="k">${fark(KOM.map((k,i)=>[String(i),k[0],o.kx[i]||0,i===o.t]),"k")}</div>
+   <h2>Pilotlar</h2><div class="k">${fark(KOM.flatMap((k,i)=>takimP(i).map(p=>[p[0],p[0],o.px[p[0]]||0,i===o.t])),"p")}</div>`,
+ pilot: () => `<h2>Serbest Pilotlar</h2>` + o.serbest.map((p,i)=>`<div class="k"><b>${p[0]}</b> · güç ${p[1]} · ıslak ${islak(p[0])} · $${bonservis(p[1])}M<br>` +
+     [0,1].map(y=>duy(`${o.pilot[y][0]} yerine`,`pilotAl(${i},${y})`,o.pul<bonservis(p[1]))).join("") + `</div>`).join(""),
+ heyet: () => `<div class="k"><small>Teknik Direktör: gelişim şansı +%10 · Tasarım Direktörü: parça fiyatı -%10 · Maaşlar her sezon başı ödenir.</small></div><h2>Mevcut Ekip</h2><div class="k">` + Object.entries(o.heyet).map(([v,h])=>
+     `<div class="r"><span><b>${h[0]}</b><br><small>${v} · sözleşme ${h[3]} sezon · maaş $${maas(h)}M</small></span>` + duy("Uzat $"+h[2]+"M",`isciUzat('${v}')`,o.pul<h[2]) + `</div>`).join("") + `</div>` + Object.entries(HEYET).map(([v,l])=>`<h2>${v}</h2><div class="k">` +
+   l.map((h,i)=>`<div class="r"><span>${h[0]}<br><small>araca +${h[1]}${o.heyet[v]?.[0]===h[0]?` · sözleşme ${o.heyet[v][3]} sezon`:""}</small></span>` +
      duy(o.heyet[v]?.[0]===h[0]?"Görevde":"$"+h[2]+"M",`isciAl('${v}',${i})`,o.heyet[v]?.[0]===h[0]||o.pul<h[2])+`</div>`).join("")+`</div>`).join(""),
- inkisaf: () => `<h2>Güncellemeler</h2><small>Hazır olması 1 yarış sürer</small>` +
-   HISSE.map((ad,i)=>`<div class="k"><b>${ad}</b> · +${o.hisse[i]}<br>` +
-     duy(o.is.includes(i)?"Hazırlanıyor...":"Geliştir $12M (+3)",`hisseAl(${i})`,o.is.includes(i)||o.pul<12)+`</div>`).join("")
+ inkisaf: () => `<h2>Güncellemeler</h2><small>Aynı anda en fazla ${PROJE} proje. Başarı garanti değil.<br>Bütçe limiti: $${o.harcanan}M / $${LIMIT}M</small>` +
+   HISSE.map((p,h)=>{ const is_=o.is.find(x=>x.h===h);
+     return `<div class="k"><b>${p[0]}</b> · ${o.hisse[h]>=0?"+":""}${o.hisse[h]}<br><small>Süre ${p[2]} yarış · şans %${Math.round(sans(h)*100)}</small><br>` +
+       duy(is_?`Hazırlanıyor (${is_.kalan} yarış)`:`Geliştir $${fiyat(h)}M`,`hisseAl(${h})`,is_||o.is.length>=PROJE||o.pul<fiyat(h)||o.harcanan+fiyat(h)>LIMIT)+`</div>`; }).join("")
 };
-const MENYU = {ev:"🏠<br>Ana",cedvel:"🏆<br>Puan",pilot:"👤<br>Pilotlar",heyet:"👔<br>Ekip",inkisaf:"🔧<br>Geliştir"};
+const MENYU = {ev:"🏠<br>Ana",reyting:"⭐<br>Reyting",cedvel:"🏆<br>Puan",pilot:"👤<br>Pilotlar",heyet:"👔<br>Ekip",inkisaf:"🔧<br>Geliştir",finans:"💰<br>Finans"};
 
 function cek(){
   const ekran = document.getElementById("ekran"), nav = document.getElementById("nav");
@@ -131,8 +260,8 @@ function cek(){
       `<div class="k"><b>${k[0]}</b> · güç ${k[1]}<br><small>${k[2]}, ${k[3]}</small><br>${duy("Seç",`yeni(${i})`)}</div>`).join("");
     return;
   }
-  try { localStorage.setItem("gm4", JSON.stringify(o)); } catch (e) {}
-  ekran.innerHTML = `<div class="r"><b>GRID MANAGER</b><b>💰 $${o.pul}M</b></div><br>` + SEH[seh]();
+  try { localStorage.setItem("gm11", JSON.stringify(o)); } catch (e) {}
+  ekran.innerHTML = `<div class="r"><b>GRID MANAGER v11</b><b>💰 $${o.pul}M</b></div><br>` + SEH[seh]();
   nav.innerHTML = Object.entries(MENYU).map(([s,y])=>
     `<button class="${s===seh?"a":""}" onclick="get('${s}')">${y}</button>`).join("");
 }
