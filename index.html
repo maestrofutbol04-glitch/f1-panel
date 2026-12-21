@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<script>window.onerror=(m,u,l)=>{ const b=document.getElementById("hata")||(document.body||document.documentElement).appendChild(Object.assign(document.createElement("div"),{id:"hata"})); b.style.cssText="position:fixed;bottom:64px;left:8px;right:8px;z-index:99;background:#8c1c30;color:#fff;padding:10px;border-radius:8px;font-size:12px"; b.textContent="⚠️ Xəta: "+m+" · sətir "+l+" (bağlamaq üçün toxun)"; b.onclick=()=>b.remove(); }</script>
+<script>window.onerror=(m,u,l)=>{ const b=document.getElementById("hata")||(document.body||document.documentElement).appendChild(Object.assign(document.createElement("div"),{id:"hata"})); b.style.cssText="position:fixed;bottom:64px;left:8px;right:8px;z-index:99;background:#8c1c30;color:#fff;padding:10px;border-radius:8px;font-size:12px"; b.textContent="⚠️ Xəta: "+m+" · sətir "+l+" (bağlamaq üçün toxun)"; b.onclick=()=>b.remove(); }
+document.addEventListener("DOMContentLoaded",()=>{ window.__yuklendi=1; cek(); });</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grid Manager</title>
@@ -31,14 +32,14 @@ if (window.Telegram) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
 
 // [ad, güc, pilot1, pilot2]
 const KOM = [
- ["Mercedes",86,"K. Antonelli","G. Russell",92,91],["Ferrari",84,"C. Leclerc","L. Hamilton",93,90],
- ["Red Bull",82,"M. Verstappen","I. Hadjar",97,83],["McLaren",81,"L. Norris","O. Piastri",93,91],
- ["Racing Bulls",74,"L. Lawson","A. Lindblad",80,78],["Alpine",72,"P. Gasly","F. Colapinto",85,77],
- ["Haas",70,"O. Bearman","R. Câmara",82,76],["Audi",70,"N. Hülkenberg","G. Bortoleto",83,80],
- ["Williams",69,"C. Sainz","A. Albon",88,85],["Aston Martin",68,"F. Alonso","L. Stroll",89,77],
- ["Cadillac",64,"S. Perez","V. Bottas",81,80]];
+ ["Mercedes",86,"K. Antonelli","G. Russell",83,92],["Ferrari",84,"C. Leclerc","L. Hamilton",92,91],
+ ["Red Bull",82,"M. Verstappen","I. Hadjar",95,82],["McLaren",81,"L. Norris","O. Piastri",94,91],
+ ["Racing Bulls",74,"L. Lawson","A. Lindblad",77,68],["Alpine",72,"P. Gasly","F. Colapinto",85,73],
+ ["Haas",70,"O. Bearman","R. Câmara",80,72],["Audi",70,"N. Hülkenberg","G. Bortoleto",86,80],
+ ["Williams",69,"C. Sainz","A. Albon",85,85],["Aston Martin",68,"F. Alonso","L. Stroll",89,77],
+ ["Cadillac",64,"S. Perez","V. Bottas",80,84]];
 // [ad, güc, qiymət]
-const BAZAR = [["J. Doohan",74,8],["G. Zhou",76,12],["Y. Tsunoda",81,20],["E. Ocon",83,26]];
+const BAZAR = [["J. Doohan",73,8],["G. Zhou",76,12],["Y. Tsunoda",77,20],["E. Ocon",83,26]];
 const HEYET = {
  "Takım Patronu":[["T. Mansur",2,10],["H. Berg",5,25],["C. Moreau",9,45]],
  "Teknik Direktör":[["A. Quliyev",2,10],["R. Stein",5,25],["L. Ferro",9,45]],
@@ -87,8 +88,8 @@ function projeler(){
     const ad = HISSE[p.h][0];
     if (Math.random() < sans(p.h)) {
       const art = 1 + Math.floor(Math.random()*HISSE[p.h][4]);
-      o.hisse[p.h] += art; o.lv[p.h]++; haber.push(`✅ ${ad} +${art}`);
-    } else if (Math.random() < .25) { o.hisse[p.h]--; haber.push(`❌ ${ad} ters tepti -1`); }
+      o.hisse[p.h] += art; o.lv[p.h]++; haber.push(`✅ ${ad} +${(art/4).toFixed(2)}`);
+    } else if (Math.random() < .25) { o.hisse[p.h]--; haber.push(`❌ ${ad} ters tepti -0.25`); }
     else haber.push(`❌ ${ad} başarısız`);
     return false;
   });
@@ -122,7 +123,7 @@ function yeniSezon(){
   });
   transferler(); o.pilot.forEach(p=>p[1]=yasla(p[1])); o.kadro.forEach(k=>{k[2]=yasla(k[2]);k[3]=yasla(k[3]);}); o.serbest.forEach(p=>p[1]=yasla(p[1]));
   Object.keys(o.heyet).forEach(v => { const h=o.heyet[v]; if (--h[3] <= 0) delete o.heyet[v]; else o.pul=Math.max(0,o.pul-maas(h)); });
-  o.hisse = o.hisse.map(x=>Math.floor(x/2));
+  o.hisse = o.hisse.map(x=>Math.round(x*50)/100);
   Object.values(o.ai||{}).forEach(r => r.g=Math.floor(r.g/2));
   o.yaris=0; o.movsum++; o.harcanan=0; o.kx={}; o.px={}; o.is=[]; o.cemp=null; o.onceki=null;
   o.log=["Yeni sezon başladı, transferler yapıldı, maaşlar ödendi."];
@@ -138,9 +139,8 @@ function yeni(i){
   o.teklif = yeniTeklif(); o.hava = havaYeni();
   cek();
 }
-const baza = i => 70+(KOM[i][1]-70)*.5+o.yaris*.9;
-const masin = () => Math.min(100, baza(o.t) + o.hisse.reduce((a,b)=>a+b,0)
-  + Object.values(o.heyet).reduce((a,h)=>a+h[1],0));
+const baza = i => regBaza(i);
+const masin = () => Math.min(100, baza(o.t) + (o.carry||0) + o.hisse.reduce((a,b)=>a+b,0));
 
 // rakip takımların bütçesi ve geliştirmeleri
 const rakip = i => ((o.ai ||= {})[i] ||= {p:24, g:0});
@@ -159,7 +159,7 @@ const takimP = i => i===o.t ? o.pilot : [[o.kadro[i][0],o.kadro[i][2]],[o.kadro[
 const islak = ad => 60 + [...ad].reduce((a,h)=>a*7+h.charCodeAt(0),0) % 41;
 const arac = i => i===o.t ? masin() : Math.min(100, baza(i)+rakip(i).g);
 const havaYeni = () => { const p=sayi(0,70); return {p, yagis:Math.random()*100<p}; };
-const guc = x => arac(x.k) + x.r + (o.hava.yagis ? (islak(x.ad)-80)*.8 : 0);
+const guc = x => arac(x.k) + x.r + pacB(x.ad) + (o.hava.yagis ? (islak(x.ad)-80)*.8 : 0);
 const siralaYer = () => Object.fromEntries([["k",o.kx],["p",o.px]].map(([t,m])=>[t,Object.keys(m).sort((a,b)=>m[b]-m[a])]));
 function siralama(){
   const c = KOM.flatMap((k,i) => takimP(i).map(p=>({k:i, ad:p[0], r:p[1]})));
@@ -255,7 +255,7 @@ const SEH = {
      [0,1].map(y=>duy(`${o.pilot[y][0]} yerine`,`pilotAl(${i},${y})`,o.pul<bonservis(p[1]))).join("") + `</div>`).join(""),
  heyet: () => `<div class="k"><small>Teknik Direktör: gelişim şansı +%10 · Tasarım Direktörü: parça fiyatı -%10 · Strateji Müdürü / Yarış Mühendisi / Veri Mühendisi: yarış içi strateji hakkı +1 (Müdür: Safety Car uyarısı) · Maaşlar her sezon başı ödenir.</small></div><h2>Mevcut Ekip</h2><div class="k">` + Object.entries(o.heyet).map(([v,h])=>
      `<div class="r"><span><b>${h[0]}</b><br><small>${v} · sözleşme ${h[3]} sezon · maaş $${maas(h)}M</small></span>` + duy("Uzat $"+h[2]+"M",`isciUzat('${v}')`,o.pul<h[2]) + `</div>`).join("") + `</div>` + Object.entries(HEYET).map(([v,l])=>`<h2>${v}</h2><div class="k">` +
-   l.map((h,i)=>`<div class="r"><span>${h[0]}<br><small>araca +${h[1]}${o.heyet[v]?.[0]===h[0]?` · sözleşme ${o.heyet[v][3]} sezon`:""}</small></span>` +
+   l.map((h,i)=>`<div class="r"><span>${h[0]}<br><small>təsir səviyyəsi ${h[1]}${o.heyet[v]?.[0]===h[0]?` · sözleşme ${o.heyet[v][3]} sezon`:""}</small></span>` +
      duy(o.heyet[v]?.[0]===h[0]?"Görevde":"$"+h[2]+"M",`isciAl('${v}',${i})`,o.heyet[v]?.[0]===h[0]||o.pul<h[2])+`</div>`).join("")+`</div>`).join(""),
  inkisaf: () => `<h2>Güncellemeler</h2><small>Aynı anda en fazla ${PROJE} proje. Başarı garanti değil.<br>Bütçe limiti: $${o.harcanan}M / $${LIMIT}M</small>` +
    HISSE.map((p,h)=>{ const is_=o.is.find(x=>x.h===h);
@@ -273,7 +273,7 @@ function cek(){
     return;
   }
   try { localStorage.setItem("gm13", JSON.stringify(o)); } catch (e) {}
-  ekran.innerHTML = `<div class="r"><b>GRID MANAGER v16</b><b>${o.pul<10?"⚠️ ":""}💰 $${o.pul}M</b></div><br>` + (()=>{ try{ return SEH[seh](); }catch(e){ if(window.__yuklendi) throw e; return ""; } })();
+  ekran.innerHTML = `<div class="r"><b>GRID MANAGER v18</b><b>${o.pul<10?"⚠️ ":""}💰 $${o.pul}M</b></div><br>` + (()=>{ try{ return SEH[seh](); }catch(e){ if(window.__yuklendi) throw e; return ""; } })();
   nav.innerHTML = Object.entries(MENYU).map(([s,y])=>
     `<button class="${s===seh?"a":""}" onclick="get('${s}')">${y}</button>`).join("");
 }
@@ -373,10 +373,10 @@ function tur(oto){
     if(!me) aiQerar(x,L,scNow); else if(x.plan.length&&L.s>=x.plan[0][0]){ const c=hv(x.plan.shift()[1],L.w); if(c!==x.cmp) x.pit=c; }
     if(x.pit){ x.pt-=(scNow||sc)?8:19; x.pl=1; x.cmp=x.pit; x.w=0; x.uy=0; x.used[x.cmp]=1; x.pit=0; if(me) ev.push("🔧 "+x.ad+" → "+C[x.cmp].ad+" lastik"); }
     else x.w=Math.min(100,x.w+100/C[x.cmp].omur*{h:1.3,n:1,k:.75}[md]*(L.w===0&&"IW".includes(x.cmp)?3:1)*(sc?.5:1)*((x.gp||99)<1?1.1:1));
-    const dv=guc(x)*.035+C[x.cmp].hiz+{h:.35,n:0,k:-.3}[md]-4.5*Math.pow(x.w/100,3)-hav(x.cmp,L.w)+((x.gp||99)<1&&!sc?.3:0)+Math.random()*.5-.25;
+    const dv=guc(x)*.035+C[x.cmp].hiz+{h:.35,n:0,k:-.3}[md]-4.5*Math.pow(x.w/100,3)-hav(x.cmp,L.w)+((x.gp||99)<1&&!sc?.3+racB(x):0)+Math.random()*.5-.25;
     x.pt+=sc?3:dv; if(!sc&&!x.pl&&dv>(L.fv??-99)){ L.fv=dv; L.fa=x.ad; } x.pl=0;
     if(me&&x.w>85&&!x.uy){ x.uy=1; ev.push("🛞 "+x.ad+": lastik bitiyor!"); dur=true; }
-    if(Math.random()<((me?.03:.05)+(md==="h"?.03:0)+(100-L.g)*.0008)/L.n){ x.dnf=1; ev.push("💥 "+x.ad+" yarış dışı"); if(me) dur=true;
+    if(Math.random()<(((me?.03:.05)*awF(x))+(md==="h"?.03:0)+(100-L.g)*.0008)/L.n){ x.dnf=1; ev.push("💥 "+x.ad+" yarış dışı"); if(me) dur=true;
       if(!L.sc&&Math.random()<.4){ L.sc=4; ev.push("🚨 Safety Car"); dur=true; } }
   });
   if(L.sc>0){ const mx=Math.max(...L.c.filter(x=>!x.dnf).map(x=>x.pt)); L.c.forEach(x=>x.pt=mx-(mx-x.pt)*.6); }
@@ -559,7 +559,7 @@ MENYU.akad="🎓<br>Akademi";
 // ilk açılışta takım seçiminden başla
 const yeni0=yeni;
 yeni=function(i){ yeni0(i); o.ver=SAVE_VER; cek(); };
-const SAVE_VER=16;
+const SAVE_VER=18;
 if(o&&o.ver!==SAVE_VER){ durdur(); o=null; seh="ev"; }
 cek();
 </script>
@@ -865,8 +865,8 @@ rakipOyna=function(kz){
     if(r.p>=22&&h<6&&Math.random()<.3){ r.p-=10; r.x=(r.x||0)+10; o.aiH[i]=h+1; xb(`👔 ${k[0]} yeni ${AIROL[sayi(0,4)]} işə aldı (${String.fromCharCode(65+sayi(0,25))}. ${ISIM[sayi(0,9)]})`); }
     const meyl=.35+(yer>4?.2:0)+(r.p>40?.2:0)-(yer<2&&o.yaris>16?.3:0);
     if(r.p>=14&&Math.random()<meyl){ r.p-=14; r.x=(r.x||0)+14;
-      if(Math.random()<sinir(.5+(PREYTING[i]-80)/100+h*.04,.2,.9)){ const d=sayi(1,3); r.g+=d; out.push(k[0]+" ▲ +"+d); xb(`🔧 ${k[0]} yeniləmə gətirdi: +${d} güc`); }
-      else { xb(`⚠️ ${k[0]}-in yeniləməsi işləmədi`); if(Math.random()<.2) r.g-=1; } }
+      if(Math.random()<sinir(.5+(PREYTING[i]-80)/100+h*.04,.2,.9)){ const d=sayi(1,3); r.g=Math.round((r.g+d/4)*100)/100; out.push(k[0]+" ▲ +"+d); xb(`🔧 ${k[0]} yeniləmə gətirdi: +${(d/4).toFixed(2)} güc`); }
+      else { xb(`⚠️ ${k[0]}-in yeniləməsi işləmədi`); if(Math.random()<.2) r.g-=.25; } }
   });
   // rəqiblər bir-birinin pilotunu və heyətini ögurlayır
   if(Math.random()<.35){ const a=sayi(0,10), b=sayi(0,10);
@@ -922,7 +922,7 @@ const tit=a=>(TITLES[a]||0)+((o.titles||{})[a]||0), titS=a=>tit(a)?` 🏆×${tit
 const rankK=()=>KOM.map((k,i)=>i).sort((a,b)=>(o.kx[b]||0)-(o.kx[a]||0)).indexOf(o.t);
 const reytAd=a=>{ const q=o.pilot.find(p=>p[0]===a); if(q) return q[1]; for(const k of o.kadro){ const i=k.indexOf(a); if(i===0||i===1) return k[i+2]; } return (o.serbest.find(p=>p[0]===a)||[0,70])[1]; };
 const ovrS=a=>{ const r=reytAd(a), w=islak(a), y=o.hava&&o.hava.yagis, g=yas(a), v=Math.round((y?r*.6+w*.4:r)-(g>36?g-36:g<22?2:0));
-  return `🏅 ${v}${y?" 🌧":""} <small>(quru ${r} · yağış ${w} · ${g} yaş)</small>`; };
+  return `🏅 ${v}${y?" 🌧":""} <small>(${profS(a)} · yağış ${w} · ${g} yaş)</small>`; };
 const fmt=t=>{ const m=Math.floor(t/60); return `${m}:${(t-60*m).toFixed(3).padStart(6,"0")}`; };
 const fl=x=>`<span style="color:${o.live&&x.lt===o.live.fb?"#c05cff":"inherit"}">${fmt(x.lt)}</span>`;
 // son tur vaxtları + ən sürətli tur
@@ -939,7 +939,7 @@ const fmtG=g=>{ const d=new Date(g*864e5); return `${d.getUTCDate()} ${AYLAR[d.g
 const gunTip=()=>{ o.tarix??=ilkP()-12; const d=yarisG(Math.min(o.yaris,TREK.length-1))-o.tarix; return d>2?"hazir":d===2?"praktika":d===1?"sira":d===0?"yaris":"gec"; };
 function gunDugme(){ const t=gunTip(), n=yarisG(o.yaris)-o.tarix;
   const b={hazir:`Yarışa ${n} gün qalıb`,praktika:"Cümə: praktika günü, pilotlar trekə alışır",sira:"Cumartesi: sıralama günü",yaris:"Pazar: yarış günü"}[t]||"";
-  return `<div class="r"><small>${b}</small></div>`+(t==="sira"&&!o.grid?`<button class="go" onclick="siralama()">⏱ SIRALAMA TURU (Q1 · Q2 · Q3)</button>`:t==="yaris"&&!o.grid?`<button class="go" onclick="siralama()">Start qridini hazırla</button>`:`<button class="go" onclick="sabaha()">Sabaha keç ➜</button>`); }
+  return `<div class="r"><small>${b}</small></div>`+(t==="sira"&&!o.grid?`<button class="go" onclick="siralama()">⏱ SIRALAMA TURU (Q1 · Q2 · Q3)</button>`:t==="yaris"&&!o.grid?`<button class="go" onclick="siralama()">Start qridini hazırla</button>`:`<button class="go" onclick="sabahaAuto()">Növbəti vacib günə keç ➜</button><button onclick="sabaha()">+1 gün</button>`); }
 function sabaha(){ if(o.live||o.yaris>=TREK.length) return; const t=gunTip(); if(t==="yaris") return;
   if(t==="sira"&&!o.grid) siralama();
   o.tarix++; if(!o.teklif&&o.sp.length<3&&Math.random()<.02) o.teklif=yeniTeklif(); cek(); }
@@ -980,7 +980,6 @@ function karsiQebul(){ const k=o.karsi; if(!k||o.pul<k.mebleg||o.live) return; o
 function karsiRed(){ o.karsi=null; cek(); }
 const pil5=SEH.pilot;
 SEH.pilot=()=>(o.karsi?`<div class="k" style="border-top-color:#ff8000"><b>😤 ${o.karsi.ad}-in son təklifi</b><br><small>Əsəbləşdi və şərtini özü qoydu. Müzakirə yoxdur.</small><div class="r"><span>İllik maaş${o.karsi.no1?" · 1-ci pilot statusu":""}</span><b>$${o.karsi.mebleg}M</b></div>${duy("Qəbul et","karsiQebul()",o.pul<o.karsi.mebleg||!!o.live)}${duy("İmtina","karsiRed()")}</div>`:"")+pil5();
-window.__yuklendi=1;
 cek();
 </script>
 <script>
@@ -998,15 +997,12 @@ function aiGun(){
   o.aiH||={}; const sr=KOM.map((k,i)=>i).sort((a,b)=>(o.kx[b]||0)-(o.kx[a]||0));
   KOM.forEach((k,i)=>{ if(i===o.t||Math.random()>.07) return; const r=rakip(i), h=o.aiH[i]||0, yer=sr.indexOf(i);
     if(r.p>=22&&h<6&&Math.random()<.3){ r.p-=10; r.x=(r.x||0)+10; o.aiH[i]=h+1; xb(`👔 ${k[0]} yeni ${AIROL[sayi(0,4)]} işə aldı (${String.fromCharCode(65+sayi(0,25))}. ${ISIM[sayi(0,9)]})`); return; }
-    const meyl=.35+(yer>4?.2:0)+(r.p>40?.2:0)-(yer<2&&o.yaris>16?.3:0);
-    if(r.p>=14&&Math.random()<meyl){ r.p-=14; r.x=(r.x||0)+14;
-      if(Math.random()<sinir(.5+(PREYTING[i]-80)/100+h*.04,.2,.9)){ const d=sayi(1,3); r.g+=d; xb(`🔧 ${k[0]} yeniləmə gətirdi: +${d} güc`); }
-      else { xb(`⚠️ ${k[0]}-in yeniləməsi işləmədi`); if(Math.random()<.2) r.g-=1; } } });
+    });
   if(Math.random()<.03){ const a=sayi(0,10), b=sayi(0,10);
     if(a!==b&&a!==o.t&&b!==o.t){ const ka=o.kadro[a], kb=o.kadro[b], iw=ka[2]<=ka[3]?0:1, ib=kb[2]>=kb[3]?0:1;
       if(ka[iw]&&kb[ib]&&kb[ib+2]>ka[iw+2]+3){ const n=ka[iw], r2=ka[iw+2]; ka[iw]=kb[ib]; ka[iw+2]=kb[ib+2]; kb[ib]=n; kb[ib+2]=r2; xb(`🕵️ ${KOM[a][0]} ${ka[iw]} pilotunu ${KOM[b][0]}-dən transfer etdi (${n} geri keçdi)`); } } }
   if(Math.random()<.02){ const a=sayi(0,10), b=sayi(0,10); if(a!==b&&a!==o.t&&b!==o.t&&(o.aiH[b]||0)>0){ o.aiH[a]=Math.min(6,(o.aiH[a]||0)+1); o.aiH[b]--; xb(`🕵️ ${KOM[a][0]}, ${KOM[b][0]}-in ${AIROL[sayi(0,4)]}-ni öz tərəfinə çəkdi`); } }
-  oyuncuOgurla();
+  oyuncuOgurla(); aiIsler();
   if(Math.random()<.06){ let k; do k=sayi(0,10); while(k===o.t); xb("💬 "+RUM[sayi(0,3)](KOM[k][0])); } }
 const sab6=sabaha;
 sabaha=function(){ const t=gunTip(), ok=!o.live&&o.yaris<TREK.length&&t!=="yaris"; sab6(); if(ok) aiGun(); cek(); };
@@ -1015,6 +1011,102 @@ let xf="hamisi"; const kat=m=>/^(🔧|⚠️)/.test(m)?"dev":/^(🕵️|😡|✋
 function xfSec(k){ xf=k; cek(); }
 SEH.xeber=()=>`<h2>📰 Xəbərlər</h2>`+[["hamisi","Hamısı"],["dev","Geliştirme"],["tr","Transfer"],["yar","Yarış"]].map(([k,y])=>`<button onclick="xfSec('${k}')" style="padding:7px 10px;background:${xf===k?"#d9223b":"#2a2e45"}">${y}</button>`).join("")
   +`<div class="k">`+((o.haber||[]).filter(h=>xf==="hamisi"||kat(h.m)===xf).map(h=>`<div class="r"><span>${h.m}</span><small>${h.s}</small></div>`).join("")||"Xəbər yoxdur.")+`</div>`;
+cek();
+</script>
+<script>
+// ===== v17: EA reytinqləri, 2 illik reglament, plan danışığı =====
+// [RTG, EXP, RAC, AWA, PAC] — EA 2025 final cədvəli və 2026 Season Pack açıqlamaları. Təxmini (alt göstəricilər): Lindblad, Bottas, Perez, Doohan, Zhou, Câmara, Antonelli.
+const ATR={"M. Verstappen": [95, 88, 95, 79, 97], "L. Norris": [94, 83, 93, 82, 96], "C. Leclerc": [92, 82, 91, 90, 94], "G. Russell": [92, 82, 93, 90, 93], "O. Piastri": [91, 77, 95, 82, 92], "L. Hamilton": [91, 98, 93, 92, 90], "F. Alonso": [89, 99, 88, 85, 89], "N. Hülkenberg": [86, 88, 87, 90, 84], "A. Albon": [85, 83, 89, 78, 84], "P. Gasly": [85, 83, 85, 82, 85], "C. Sainz": [85, 88, 87, 80, 85], "E. Ocon": [83, 83, 82, 85, 83], "I. Hadjar": [82, 71, 81, 81, 84], "K. Antonelli": [83, 71, 83, 76, 85], "O. Bearman": [80, 72, 83, 70, 80], "G. Bortoleto": [80, 70, 79, 79, 81], "Y. Tsunoda": [77, 79, 77, 73, 77], "L. Lawson": [77, 73, 81, 71, 77], "L. Stroll": [77, 84, 79, 75, 75], "F. Colapinto": [73, 69, 71, 73, 75], "A. Lindblad": [68, 55, 68, 68, 72], "V. Bottas": [84, 93, 82, 84, 82], "S. Perez": [80, 95, 78, 72, 78], "J. Doohan": [73, 62, 72, 74, 74], "G. Zhou": [76, 78, 74, 78, 76], "R. Câmara": [72, 55, 72, 74, 76]};
+const atr=a=>{ const t=ATR[a], e=((o&&o.movsum)||1)-1;
+  if(t) return {rtg:t[0],exp:Math.min(99,t[1]+e),rac:t[2],awa:t[3],pac:t[4],agg:sinir(Math.round(50+(t[2]-t[3])*1.2),35,95)};
+  const r=reytAd(a); return {rtg:r,exp:60+e,rac:r,awa:r-4,pac:r+1,agg:60}; };
+const awF=x=>{ const a=atr(x.ad); return sinir(1+(80-a.awa)*.02,.6,1.5)*(1+(a.agg-60)*.004); };
+const racB=x=>{ const a=atr(x.ad); return (a.rac-80)*.006+(a.agg-60)*.003; };
+const pacB=ad=>{ const a=atr(ad); return (a.pac-a.rtg)*.35; };
+const profS=a=>{ const t=atr(a); return `PAC ${t.pac} · RAC ${t.rac} · AWA ${t.awa} · EXP ${t.exp} · AGG ${t.agg}`; };
+// reglament 2 il davam edir: 1-ci il zəif və yavaş, 2-ci ildə daha güclü; sonra hamı sıfırdan
+const regBaza=i=>(o.regYil===2?72:62)+(KOM[i][1]-70)*.5+o.yaris*.45;
+const PLAN_R={indi:.2,balans:.4,gelecek:.6};
+const proj7=projeler;
+projeler=function(){ const h0=[...o.hisse], r=proj7(), g=k=>(o.heyet[k]||[0,0])[1], k=1+(g("Teknik Direktör")+g("Tasarım Direktörü"))*.02, s=PLAN_R[(o.plan||{}).sec]||.4;
+  o.hisse=o.hisse.map((v,h)=>{ const d=v-h0[h]; if(d>0){ const q=d/4*k; o.rez=(o.rez||0)+q*s; return Math.round((h0[h]+q*(1-s))*100)/100; } if(d<0) return Math.round((h0[h]+d/4)*100)/100; return v; }); return r; };
+const yS7=yeniSezon;
+yeniSezon=function(){ const son=o.regYil===2; yS7(); o.carry=son?(o.rez||0)*.5:(o.rez||0); o.rez=0; o.plan=null;
+  if(son){ o.regYil=1; o.reg=(o.reg||2026)+2; o.hisse=o.hisse.map(()=>0); o.lv=o.lv.map(()=>0); Object.values(o.ai||{}).forEach(r=>r.g=0); xb(`📜 ${o.reg} yeni reglament dövrü başladı: bütün maşınlar sıfırdan başlayır`); }
+  else { o.regYil=2; xb(`📜 Reglamentin 2-ci ili başladı, maşınlar daha güclüdür`); }
+  cek(); };
+const yeni7=yeni; yeni=function(i){ yeni7(i); o.regYil=1; o.reg=2026; o.carry=0; o.rez=0; o.plan=null; cek(); };
+function planSec(k){ o.plan={sec:k,sezon:o.movsum}; cek(); }
+function planKart(){ const td=(o.heyet["Teknik Direktör"]||[])[0]||"Texniki məsləhətçi", y2=o.regYil===2;
+  return `<div class="k" style="border-top-color:#ffd400"><b>📋 Plan danışığı · ${o.reg}–${o.reg+1} reglamenti, ${o.regYil}/2. il</b><br><small>${td}: ${y2?"Bu, reglamentin son ilidir. Gələn il qaydalar dəyişir və maşınlar sıfırdan başlayır, ona görə ehtiyatın yalnız yarısı işə yarayacaq.":"Reglament yenidir, maşınlar zəif başlayır və yavaş inkişaf edir. İkinci il üçün yığım çox dəyərlidir."} İnkişafdan qazandığımız gücün neçə faizini gələcək üçün ehtiyatda saxlayaq?</small></div>`+
+  [["indi","Bu ilə yatırım · ehtiyat 20%","Daha sürətli inkişaf, az ehtiyat"],["balans","Balans · ehtiyat 40%","Orta yol"],["gelecek","Gələcəyə yatırım · ehtiyat 60%","Bu il yavaş, gələn il üstünlük"]].map(([k,t,d])=>`<div class="k"><b>${t}</b><br><small>${d}</small><br>${duy("Seç",`planSec('${k}')`)}</div>`).join(""); }
+const ev7=SEH.ev;
+SEH.ev=()=>{ if(!o.live&&(!o.plan||o.plan.sezon!==o.movsum)) return planKart();
+  return `<div class="r"><small>📜 ${o.reg}–${o.reg+1} reglamenti · ${o.regYil}/2. il · ehtiyat ${(o.rez||0).toFixed(2)} · keçən ildən +${(o.carry||0).toFixed(2)}</small></div>`+ev7(); };
+cek();
+</script>
+<script>
+// ===== v18: Genel Merkez, CFD/külək tuneli, konsept məsləhəti, layihə xətti, avtomatik təqvim =====
+GRUP[3][2].push("merkez"); ALT.merkez="Merkez";
+const MOD={cfd:["🖥 CFD klasteri","CFD saatı və proqnoz dəqiqliyi"],tun:["🌬 Külək tuneli","Tunel sınaqları və proqnoz dəqiqliyi"],sim:["🎮 Simulyator və proqram","Proqnoz dəqiqliyi və yeniliyin keyfiyyəti"],fab:["🏭 İstehsal sexi","Daha qısa istehsal müddəti"]};
+const HQC=[12,20,30,45], HQD=[14,21,28,35];
+const KON=[["Etibarlılıq paketi","ICE yeniləməsi","Yeni yanma konsepti"],["Profil təkmilləşməsi","Yeni outwash","Radikal 3-element"],["DRS flap tənzimi","Yeni beam wing","Radikal low-drag"],["Venturi incə tənzim","Yeni diffuzor","Radikal kənar forma"],["Yüngülləşdirmə","Yeni aero səthi","Radikal paket"],["Pushrod tənzimi","Pullrod keçid","Radikal geometriya"],["Yüngül korpus","Yeni nisbətlər","Radikal kasa"],["Soyutma kanalı","Yeni disk","Radikal sistem"],["Klassik sidepod","Undercut sidepod","Zeropod"]];
+const TIERS=[{p:.9,m:.08,r:"Təhlükəsiz"},{p:.65,m:.15,r:"Orta risk"},{p:.35,m:.25,r:"Yüksək risk"}];
+const kot=()=>1.2-.04*rankK();
+const resetKot=()=>{ o.cfdK=Math.round((420+120*(o.hq.cfd-1))*kot()); o.tunK=Math.round((280+90*(o.hq.tun-1))*kot()); };
+const gauss=()=>Math.random()+Math.random()+Math.random()-1.5;
+const cfdGun=()=>Math.max(4,9-(o.hq.cfd-1)), tunGun=()=>Math.max(5,11-(o.hq.tun-1)), prodGun=h=>Math.max(6,13-Math.round((o.hq.fab-1)*1.5))+(h===0?6:0);
+const kdev=()=>1+((o.heyet["Teknik Direktör"]||[0,0])[1]+(o.heyet["Tasarım Direktörü"]||[0,0])[1])*.02+(o.hq.sim+o.hq.cfd+o.hq.tun-3)*.03;
+const motorPencere=()=>[[0,1],[8,9],[15,16]].some(([a,b])=>o.yaris>=a&&o.yaris<=b);
+const verd=p=>p.f>=HISSE[p.h][4]*.12?"👍 yaxşı":p.f>HISSE[p.h][4]*.04?"🤔 zəif":"⛔ gətirməyə bilər";
+function hqYuks(m){ const l=o.hq[m]; if(o.hqIs||l>=5||o.pul<HQC[l-1]) return; o.pul-=HQC[l-1]; o.hqIs={m,q:HQD[l-1]}; cek(); }
+function layihaAc(h){ if(o.prj.length>=PROJE||o.cfdK<60||o.pul<3||o.kons||(h===0&&!motorPencere())) return; o.kons={h}; cek(); }
+function konsSec(t){ const h=o.kons.h, T=TIERS[t], mx=HISSE[h][4]; if(o.cfdK<60||o.pul<3) return;
+  o.pul-=3; o.cfdK-=60; o.prj.push({h,t,ad:KON[h][t],real:Math.random()<T.p?mx*T.m*(.8+Math.random()*.4):-mx*.02,faza:0,q:cfdGun(),wait:0}); o.kons=null; cek(); }
+function davam(i){ const p=o.prj[i]; if(!p||!p.wait) return;
+  if(p.faza===0){ if(o.tunK<40) return; o.tunK-=40; p.faza=1; p.q=tunGun(); }
+  else { const c=fiyat(p.h); if(o.harcanan+c>LIMIT||o.pul<c) return; o.pul-=c; o.harcanan+=c; p.faza=2; p.q=prodGun(p.h); }
+  p.wait=0; cek(); }
+function dayan(i){ o.prj.splice(i,1); cek(); }
+function gunIsler(){
+  o.prj.forEach(p=>{ if(p.wait) return; if(--p.q>0) return; const mx=HISSE[p.h][4];
+    if(p.faza<2){ const sdC=(mx*.12)/(1+.35*(o.hq.cfd-1)+.15*(o.hq.sim-1)), sd=p.faza===0?sdC:sdC*.45/(1+.2*(o.hq.tun-1)); p.sd=sd; p.f=p.real+gauss()*sd*1.6; p.wait=1; xb(`🔔 ${HISSE[p.h][0]} · ${p.ad}: ${p.faza===0?"CFD":"tunel"} nəticəsi hazırdır, qərar gözləyir`); }
+    else { (o.hazir||=[]).push({h:p.h,g:p.real>0?p.real*kdev():0}); p.done=1; xb(`📦 ${HISSE[p.h][0]} istehsal olundu, növbəti yarış həftə sonu quraşdırılacaq`); } });
+  o.prj=o.prj.filter(p=>!p.done);
+  if(o.hqIs&&--o.hqIs.q<=0){ const m=o.hqIs.m; o.hq[m]++; if(m==="cfd") o.cfdK+=Math.round(120*kot()); if(m==="tun") o.tunK+=Math.round(90*kot()); xb(`🏗 ${MOD[m][0]} ${o.hq[m]}-ci səviyyəyə çatdı`); o.hqIs=null; o.hqBit=1; } }
+function paketQur(){ const s=PLAN_R[(o.plan||{}).sec]||.4; o.stok||={};
+  (o.hazir||[]).forEach(x=>{ if(x.g>0){ o.hisse[x.h]=Math.round((o.hisse[x.h]+x.g*(1-s))*100)/100; o.rez=(o.rez||0)+x.g*s; o.lv[x.h]++; o.stok[x.h]=(o.stok[x.h]||0)+2; xb(`✅ ${HISSE[x.h][0]} yeniləməsi quraşdırıldı: +${(x.g*(1-s)).toFixed(2)} (ehtiyata ${(x.g*s).toFixed(2)})`); }
+    else xb(`❌ ${HISSE[x.h][0]} yeniləməsi gözlənilən nəticəni vermədi`); }); o.hazir=[]; }
+// rəqiblər: tək layihə xətti, paket yalnız yarış həftə sonu (Cümə) gəlir
+function aiIsler(){ KOM.forEach((k,i)=>{ if(i===o.t) return; const r=rakip(i), h=(o.aiH||{})[i]||0;
+  if(r.prj){ if(--r.prj.q<=0){ r.pak=(r.pak||0)+r.prj.g; r.paks=(r.paks||0)+1; r.prj=null; } }
+  else if(r.p>=14&&Math.random()<.12){ r.p-=14; r.x=(r.x||0)+14; r.prj={q:Math.max(12,sayi(18,32)-h),g:Math.random()<sinir(.45+(PREYTING[i]-80)/100+h*.04,.2,.9)?Math.round(sayi(1,3)/5*100)/100:0}; } }); }
+function aiPaket(){ KOM.forEach((k,i)=>{ const r=i===o.t?null:rakip(i); if(!r||!r.paks) return;
+  if(r.pak>0){ r.g=Math.round((r.g+r.pak)*100)/100; xb(`🔧 ${k[0]} yeni paket gətirdi: +${r.pak.toFixed(2)} güc`); } else xb(`⚠️ ${k[0]}-in paketi gözlənilən nəticəni vermədi`); r.pak=0; r.paks=0; }); }
+const sab8=sabaha;
+sabaha=function(){ const ok=!o.live&&o.yaris<TREK.length&&gunTip()!=="yaris"; sab8(); if(!ok) return; gunIsler(); if(gunTip()==="praktika"){ paketQur(); aiPaket(); } cek(); };
+// vacib bir şey yoxdursa günlər avtomatik keçir
+function sabahaAuto(){ if(o.live||o.yaris>=TREK.length) return; o.hqBit=0; let n=0;
+  do{ if(gunTip()==="yaris") break; const h=(o.haber||[]).length; sabaha(); n++; const son=(o.haber||[])[0];
+    if(gunTip()!=="hazir"||o.prj.some(p=>p.wait)||o.hqBit||o.teklif||((o.haber||[]).length>h&&son&&/^😡/.test(son.m))) break; }while(n<25);
+  cek(); }
+// yeni karyera və mövsüm başlanğıcı
+const yeni8=yeni; yeni=function(i){ yeni8(i); o.hq={cfd:1,tun:1,sim:1,fab:1}; o.prj=[]; o.hazir=[]; o.kons=null; o.hqIs=null; resetKot(); cek(); };
+const yS8=yeniSezon; yeniSezon=function(){ yS8(); resetKot(); if(o.regYil===1){ o.prj=[]; o.hazir=[]; Object.values(o.ai||{}).forEach(r=>{ r.prj=null; r.pak=0; r.paks=0; }); } cek(); };
+function konsKart(){ const h=o.kons.h, td=o.heyet["Teknik Direktör"]||[], tn=td[0]||"Pit-lane mühəndisi", g=td[1]||1;
+  const rec=o.kons.rec??(o.kons.rec=(Math.random()<.35+g*.06?1:sayi(0,2)));
+  return `<div class="k" style="border-top-color:#ffd400"><b>📋 ${tn}: ${HISSE[h][0]} üçün konsept seçimi</b><br><small>Mənim tövsiyəm: <b>${KON[h][rec]}</b> (inam ${35+g*6}%). Riskli yol böyük qazanc verə bilər, amma səhv istiqamətdə heç nə gəlməyə bilər. Nəticəni əvvəlcə CFD, sonra tunel proqnozlaşdıracaq və istehsala başlamazdan əvvəl layihəni dayandıra bilərsən.</small></div>`+
+  KON[h].map((n,t)=>`<div class="r"><span>${t===rec?"⭐ ":""}<b>${n}</b><br><small>${TIERS[t].r} · uğur şansı təxminən ${Math.round(TIERS[t].p*100)}%</small></span>${duy("Seç",`konsSec(${t})`)}</div>`).join("")+duy("Ləğv","o.kons=null;cek()"); }
+SEH.inkisaf=()=>{ const t=o.prj||[], F=["CFD","Külək tuneli","İstehsal"];
+  const bar=`<div class="k"><div class="r"><span>🖥 CFD saatı</span><b>${o.cfdK}</b></div><div class="r"><span>🌬 Tunel sınağı</span><b>${o.tunK}</b></div><small>Hər faza: CFD 60 saat, tunel 40. Mövsüm başında yenilənir.${o.hqIs?` · 🏗 Merkez: ${MOD[o.hqIs.m][0]} (${o.hqIs.q} gün)`:""}</small></div>`;
+  const pr=t.map((p,i)=>`<div class="k" style="border-top-color:${PRN[p.h]}"><b>${HISSE[p.h][0]} · ${p.ad}</b><br><small>${F[p.faza]}${p.wait?" tamamlandı":` · ${p.q} gün qalıb`}</small>`+(p.wait?`<div class="r"><span>Proqnoz <b>${p.f>=0?"+":""}${p.f.toFixed(2)}</b> <small>(±${p.sd.toFixed(2)})</small> ${verd(p)}</span></div>${duy(p.faza===0?"Tunelə keç":"İstehsala başla $"+fiyat(p.h)+"M",`davam(${i})`)}${duy("Dayandır",`dayan(${i})`)}`:"")+`</div>`).join("")||`<div class="k"><small>Aktiv layihə yoxdur.</small></div>`;
+  return `<h2>🔧 Geliştirme</h2><small>Eyni anda ${PROJE} layihə · Mühərrik yalnız 1–2, 9–10, 16–17-ci yarış pəncərələrində · Büdcə limiti $${o.harcanan}M / $${LIMIT}M · Hazır parçalar yarış həftə sonu quraşdırılır</small>`+bar+(o.kons?konsKart():"")+`<h2>Aktiv layihələr</h2>`+pr+
+   `<h2>Yeni layihə ($3M + 60 CFD saatı)</h2><div>`+HISSE.map((q,h)=>duy(q[0]+(h===0&&!motorPencere()?" 🔒":""),`layihaAc(${h})`,t.length>=PROJE||o.cfdK<60||o.pul<3||(h===0&&!motorPencere())||!!o.kons)).join("")+`</div>`+
+   `<h2>Anbar (ehtiyat hissələr)</h2><div class="k">`+HISSE.map((q,h)=>o.lv[h]?`<div class="r"><span>${q[0]} · ${o.hisse[h]>=0?"+":""}${o.hisse[h]} · anbarda <b>${(o.stok||{})[h]||0}</b></span>${duy("+1 $"+Math.max(3,Math.round(q[1]/2))+"M",`stokAl(${h})`,o.pul<Math.max(3,Math.round(q[1]/2)))}</div>`:"").join("")+`</div>`; };
+SEH.merkez=()=>`<h2>🏗 Genel Merkez</h2><small>Modullar avtomobilə birbaşa reytinq verməz. Hesablama və sınaq imkanını, proqnoz dəqiqliyini və istehsal sürətini artırır.</small>`+
+  Object.entries(MOD).map(([m,[ad,tes]])=>{ const l=o.hq[m]; return `<div class="k"><b>${ad}</b> · səviyyə ${l}/5<br><small>${tes}</small><br>`+(l>=5?"<small>Maksimum</small>":duy(`Yüksəlt $${HQC[l-1]}M · ${HQD[l-1]} gün`,`hqYuks('${m}')`,!!o.hqIs||o.pul<HQC[l-1]))+`</div>`; }).join("")+(o.hqIs?`<div class="k">🏗 Tikinti gedir: ${MOD[o.hqIs.m][0]}, ${o.hqIs.q} gün qalıb</div>`:"");
+const ev8=SEH.ev;
+SEH.ev=()=>{ const h=ev8(), w=(o.prj||[]).filter(p=>p.wait).length; return (w&&!o.live?`<div class="k" style="border-top-color:#ffd400"><b>🔔 ${w} layihə qərar gözləyir</b><br>${duy("Geliştirmə səhifəsinə keç","get('inkisaf')")}</div>`:"")+h; };
 cek();
 </script>
 </body>
