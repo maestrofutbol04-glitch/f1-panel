@@ -628,9 +628,9 @@ cek();
 </script>
 <script>
 // Gemini açarını buraya yaz ("AIza..." ilə başlayır). Boş qalsa, oyun yerli məntiqlə işləyir.
-const GEMINI_API_KEY = "GEMINI_API_KEY";
+const GEMINI_API_KEY = "";
 // Açarı gizlətmək üçün Cloudflare Worker ünvanını bura yaz (boşdursa birbaşa Gemini işlənir).
-const AI_URL = "";
+const AI_URL = "https://f1-ai-proxy.maestrofutbol04.workers.dev";
 let _keshModel = null;
 
 async function aiSorğuGonder(sistemTəlimatı, istifadəçiMesajı) {
